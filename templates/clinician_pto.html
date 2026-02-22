@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>PTO</h2>
+<p>{{ clinician.name }} | Balance: {{ (balance_minutes / 60)|round(2) }} hours</p>
+<p class="muted">Use this page to track your balance and submit PTO requests for staff approval.</p>
+{% if eligible %}
+<p class="muted">Eligible to request PTO.</p>
+{% else %}
+<p class="muted">PTO becomes available on {{ eligible_at.strftime('%Y-%m-%d') if eligible_at else 'N/A' }}.</p>
+{% endif %}
+
+<form method="post" class="card">
+  <h3>Request PTO</h3>
+  <label>Start (local) <input type="datetime-local" name="start_at_local" required {% if not eligible %}disabled{% endif %}/></label>
+  <label>End (local) <input type="datetime-local" name="end_at_local" required {% if not eligible %}disabled{% endif %}/></label>
+  <label>Reason (optional) <textarea name="reason" {% if not eligible %}disabled{% endif %}></textarea></label>
+  <button type="submit" {% if not eligible %}disabled{% endif %}>Submit PTO Request</button>
+</form>
+
+<section class="card">
+  <h3>Request History</h3>
+  <table>
+    <thead>
+      <tr><th>Created</th><th>Start</th><th>End</th><th>Status</th><th>Reason</th></tr>
+    </thead>
+    <tbody>
+      {% for req in requests %}
+      <tr>
+        <td>{{ req.created_at }}</td>
+        <td>{{ req.start_at_utc }}</td>
+        <td>{{ req.end_at_utc }}</td>
+        <td>{{ req.status }}</td>
+        <td>{{ req.reason or '-' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">No PTO requests.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Question Sets</h2>
+  <p>Add or edit client and clinician screener questions. Changes are saved for future staff use.</p>
+
+  <div class="action-row">
+    <button type="button" id="show-add">Add question</button>
+    <button type="button" id="show-edit">Edit question</button>
+  </div>
+
+  <form method="post" id="add-form" class="card hidden-form">
+    <input type="hidden" name="action" value="add" />
+    <h3>Add question</h3>
+
+    <label>1) Question set
+      <select name="target" id="add-target" required>
+        <option value="">Select one</option>
+        <option value="client">Client</option>
+        <option value="clinician">Clinician</option>
+      </select>
+    </label>
+
+    <label>2) Section
+      <select name="section" id="add-section" required disabled>
+        <option value="">Select a section</option>
+      </select>
+    </label>
+
+    <label>3) Question type
+      <select name="question_type" id="add-type" required disabled>
+        <option value="">Select a type</option>
+        {% for qtype in question_types %}
+        <option value="{{ qtype }}">{{ qtype }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>4) Question text
+      <textarea name="prompt" id="add-prompt" rows="3" required disabled></textarea>
+    </label>
+
+    <label>Options (one per line or comma separated)
+      <textarea name="options" id="add-options" rows="4" disabled></textarea>
+    </label>
+
+    <label>Required
+      <select name="required" id="add-required" disabled>
+        <option value="yes">yes</option>
+        <option value="no">no</option>
+      </select>
+    </label>
+
+    <button type="submit">Save question</button>
+  </form>
+
+  <form method="post" id="edit-form" class="card hidden-form">
+    <input type="hidden" name="action" value="edit" />
+    <h3>Edit question</h3>
+
+    <label>1) Question set
+      <select name="target" id="edit-target" required>
+        <option value="">Select one</option>
+        <option value="client">Client</option>
+        <option value="clinician">Clinician</option>
+      </select>
+    </label>
+
+    <label>2) Select question
+      <select name="question_id" id="edit-question-id" required disabled>
+        <option value="">Select question to edit</option>
+      </select>
+    </label>
+
+    <div id="edit-fields" class="hidden-form">
+      <label>3) Section
+        <select name="section" id="edit-section" required>
+          <option value="">Select a section</option>
+        </select>
+      </label>
+
+      <label>4) Question type
+        <select name="question_type" id="edit-type" required>
+          {% for qtype in question_types %}
+          <option value="{{ qtype }}">{{ qtype }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>5) Question text
+        <textarea name="prompt" id="edit-prompt" rows="3" required></textarea>
+      </label>
+
+      <label>Options (one per line or comma separated)
+        <textarea name="options" id="edit-options" rows="4"></textarea>
+      </label>
+
+      <label>Required
+        <select name="required" id="edit-required">
+          <option value="yes">yes</option>
+          <option value="no">no</option>
+        </select>
+      </label>
+
+      <button type="submit">Update question</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h3>Client question set</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Section</th>
+        <th>Type</th>
+        <th>Prompt</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for q in client_question_rows %}
+      <tr>
+        <td>{{ q.id }}</td>
+        <td>{{ q.section }}</td>
+        <td>{{ q.type }}</td>
+        <td>{{ q.prompt }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h3>Clinician question set</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Section</th>
+        <th>Type</th>
+        <th>Prompt</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for q in clinician_question_rows %}
+      <tr>
+        <td>{{ q.id }}</td>
+        <td>{{ q.section }}</td>
+        <td>{{ q.type }}</td>
+        <td>{{ q.prompt }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<script>
+  const questionSections = {{ question_sections | tojson }};
+  const questionsByTarget = {
+    client: {{ client_question_rows | tojson }},
+    clinician: {{ clinician_question_rows | tojson }},
+  };
+
+  const addForm = document.getElementById("add-form");
+  const editForm = document.getElementById("edit-form");
+  document.getElementById("show-add").addEventListener("click", () => {
+    addForm.classList.remove("hidden-form");
+    editForm.classList.add("hidden-form");
+  });
+  document.getElementById("show-edit").addEventListener("click", () => {
+    editForm.classList.remove("hidden-form");
+    addForm.classList.add("hidden-form");
+  });
+
+  function fillSelect(select, values, placeholder) {
+    select.innerHTML = "";
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = placeholder;
+    select.appendChild(first);
+    values.forEach((value) => {
+      const opt = document.createElement("option");
+      opt.value = value;
+      opt.textContent = value;
+      select.appendChild(opt);
+    });
+  }
+
+  const addTarget = document.getElementById("add-target");
+  const addSection = document.getElementById("add-section");
+  const addType = document.getElementById("add-type");
+  const addPrompt = document.getElementById("add-prompt");
+  const addOptions = document.getElementById("add-options");
+  const addRequired = document.getElementById("add-required");
+
+  addTarget.addEventListener("change", () => {
+    const target = addTarget.value;
+    if (!target) {
+      addSection.disabled = true;
+      addType.disabled = true;
+      addPrompt.disabled = true;
+      addOptions.disabled = true;
+      addRequired.disabled = true;
+      return;
+    }
+    fillSelect(addSection, questionSections[target] || [], "Select a section");
+    addSection.disabled = false;
+    addType.disabled = true;
+    addPrompt.disabled = true;
+    addOptions.disabled = true;
+    addRequired.disabled = true;
+  });
+
+  addSection.addEventListener("change", () => {
+    addType.disabled = !addSection.value;
+    addPrompt.disabled = true;
+    addOptions.disabled = true;
+    addRequired.disabled = true;
+  });
+
+  addType.addEventListener("change", () => {
+    const ready = Boolean(addType.value);
+    addPrompt.disabled = !ready;
+    addOptions.disabled = !ready;
+    addRequired.disabled = !ready;
+  });
+
+  const editTarget = document.getElementById("edit-target");
+  const editQuestionId = document.getElementById("edit-question-id");
+  const editFields = document.getElementById("edit-fields");
+  const editSection = document.getElementById("edit-section");
+  const editType = document.getElementById("edit-type");
+  const editPrompt = document.getElementById("edit-prompt");
+  const editOptions = document.getElementById("edit-options");
+  const editRequired = document.getElementById("edit-required");
+
+  editTarget.addEventListener("change", () => {
+    const target = editTarget.value;
+    editFields.classList.add("hidden-form");
+    if (!target) {
+      editQuestionId.disabled = true;
+      return;
+    }
+
+    const questions = questionsByTarget[target] || [];
+    editQuestionId.innerHTML = "";
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = "Select question to edit";
+    editQuestionId.appendChild(first);
+
+    questions.forEach((q) => {
+      const option = document.createElement("option");
+      option.value = q.id;
+      option.textContent = `${q.section} - ${q.prompt}`;
+      editQuestionId.appendChild(option);
+    });
+    editQuestionId.disabled = false;
+  });
+
+  editQuestionId.addEventListener("change", () => {
+    const target = editTarget.value;
+    const questionId = editQuestionId.value;
+    const question = (questionsByTarget[target] || []).find((q) => q.id === questionId);
+    if (!question) {
+      editFields.classList.add("hidden-form");
+      return;
+    }
+
+    fillSelect(editSection, questionSections[target] || [], "Select a section");
+    editSection.value = question.section || "";
+    editType.value = question.type || "text";
+    editPrompt.value = question.prompt || "";
+    editOptions.value = (question.options || []).join("\n");
+    editRequired.value = question.required ? "yes" : "no";
+    editFields.classList.remove("hidden-form");
+  });
+</script>
+{% endblock %}

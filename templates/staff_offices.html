@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Offices</h2>
+<form method="get" class="card">
+  <label>Location
+    <select name="location_id">
+      {% for location in locations %}
+      <option value="{{ location.id }}" {% if location.id == selected_location_id %}selected{% endif %}>{{ location.nickname }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">Load</button>
+</form>
+
+{% if selected_location_id %}
+<form method="post" class="card">
+  <input type="hidden" name="action" value="set_count" />
+  <input type="hidden" name="location_id" value="{{ selected_location_id }}" />
+  <label>Active offices count
+    <input type="number" name="active_count" min="0" value="{{ active_count }}" />
+  </label>
+  <button type="submit">Update Count</button>
+</form>
+{% endif %}
+
+<table>
+  <thead>
+    <tr><th>Office name</th><th>Office nickname</th><th>Room type</th><th>Status</th><th>Actions</th></tr>
+  </thead>
+  <tbody>
+    {% for office in offices %}
+    <tr>
+      <td>
+        <form method="post" class="inline-form gap-row">
+          <input type="hidden" name="action" value="rename" />
+          <input type="hidden" name="location_id" value="{{ selected_location_id }}" />
+          <input type="hidden" name="office_id" value="{{ office.id }}" />
+          <input name="name" value="{{ office.name }}" required />
+          <button type="submit">Rename</button>
+        </form>
+      </td>
+      <td>
+        <form method="post" class="inline-form gap-row">
+          <input type="hidden" name="action" value="nickname" />
+          <input type="hidden" name="location_id" value="{{ selected_location_id }}" />
+          <input type="hidden" name="office_id" value="{{ office.id }}" />
+          <input name="nickname" value="{{ office.nickname }}" required />
+          <button type="submit">Save</button>
+        </form>
+      </td>
+      <td>
+        <form method="post" class="inline-form gap-row">
+          <input type="hidden" name="action" value="room_type" />
+          <input type="hidden" name="location_id" value="{{ selected_location_id }}" />
+          <input type="hidden" name="office_id" value="{{ office.id }}" />
+          <select name="room_type">
+            {% for room_type in room_types %}
+            <option value="{{ room_type }}" {% if room_type == office.room_type %}selected{% endif %}>{{ room_type }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit">Save</button>
+        </form>
+      </td>
+      <td>{{ "Active" if office.is_active else "Inactive" }}</td>
+      <td>
+        <form method="post" class="inline-form">
+          <input type="hidden" name="action" value="toggle" />
+          <input type="hidden" name="location_id" value="{{ selected_location_id }}" />
+          <input type="hidden" name="office_id" value="{{ office.id }}" />
+          <input type="hidden" name="is_active" value="{{ 0 if office.is_active else 1 }}" />
+          <button type="submit">{{ "Deactivate" if office.is_active else "Activate" }}</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5">No offices for this location.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

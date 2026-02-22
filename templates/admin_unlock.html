@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Administration Access</h2>
+<p class="muted">Enter the administration password to open protected setup pages.</p>
+<form method="post" class="card">
+  <input type="hidden" name="next" value="{{ request.args.get('next', '') }}" />
+  <label>Administration password
+    <input id="admin-password" type="password" name="admin_password" autocomplete="current-password" required />
+  </label>
+  <label class="choice-row"><input id="admin-password-toggle" type="checkbox" /> <span>Show password</span></label>
+  <button type="submit">Unlock Administration</button>
+</form>
+<script>
+  (function () {
+    const input = document.getElementById("admin-password");
+    const toggle = document.getElementById("admin-password-toggle");
+    if (!input || !toggle) return;
+    toggle.addEventListener("change", () => {
+      input.type = toggle.checked ? "text" : "password";
+    });
+  })();
+</script>
+{% endblock %}

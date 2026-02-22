@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Office Scheduler</h2>
+<p>Office conflict buffer: {{ settings.room_buffer_minutes }} minutes.</p>
+<p class="muted">Board of Directors can add flexible nonprofit room events here. Clinician in-office hours should be generated from Scheduler Wizard using <strong>Auto-Populate Clinician Month</strong>.</p>
+
+<form method="get" action="{{ url_for('office_calendar') }}" class="card">
+  <h3>Chart Filters</h3>
+  <fieldset>
+    <legend>Locations</legend>
+    <div class="likert-inline-row">
+    {% for location in locations %}
+    <label class="choice-row">
+      <input type="checkbox" name="location_id" value="{{ location.id }}" {% if location.id in selected_location_ids %}checked{% endif %} />
+      <span>{{ location.nickname }}</span>
+    </label>
+    {% endfor %}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Months to display</legend>
+    <div class="likert-inline-row">
+      <label class="choice-row"><input type="checkbox" name="months" value="1" {% if 1 in selected_month_options %}checked{% endif %} /> <span>1 month</span></label>
+      <label class="choice-row"><input type="checkbox" name="months" value="2" {% if 2 in selected_month_options %}checked{% endif %} /> <span>2 months</span></label>
+      <label class="choice-row"><input type="checkbox" name="months" value="3" {% if 3 in selected_month_options %}checked{% endif %} /> <span>3 months</span></label>
+      <label class="choice-row"><input type="checkbox" name="months" value="4" {% if 4 in selected_month_options %}checked{% endif %} /> <span>4 months</span></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Offices to display</legend>
+    <div class="likert-inline-row">
+      <label class="choice-row">
+        <input type="checkbox" name="office_id" value="all" data-office-all {% if office_filter_all %}checked{% endif %} />
+        <span>All</span>
+      </label>
+      {% for office in office_filter_options %}
+      <label class="choice-row">
+        <input type="checkbox" name="office_id" value="{{ office.id }}" data-office-item {% if office.id in selected_office_ids %}checked{% endif %} />
+        <span>{{ office.label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <label>Start month
+    <input type="month" name="start_month" />
+  </label>
+  <button type="submit">Open Office Calendar</button>
+</form>
+
+<form method="post" class="card">
+  <h3>Auto-Assign Rooms</h3>
+  <label>Location
+    <select name="location_id" required>
+      {% for location in locations %}
+      <option value="{{ location.id }}" {% if location.id in selected_location_ids %}selected{% endif %}>{{ location.nickname }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <input type="hidden" name="start_monday" value="{{ start_monday }}" />
+  <input type="hidden" name="week_span" value="{{ week_span }}" />
+  <label class="choice-row"><input type="checkbox" name="dry_run" /> <span>Dry run (preview only)</span></label>
+  <div class="action-row">
+    <button type="submit" name="action" value="auto_assign">Auto-Assign Rooms</button>
+    <button type="submit" name="action" value="auto_assign_day">Auto-Assign Rooms (Selected Day)</button>
+  </div>
+</form>
+
+{% if auto_assign_result %}
+<section class="card">
+  <div class="action-row">
+    <strong>Auto-assign run completed.</strong>
+    <button type="button" id="open-auto-assign-modal">View Summary</button>
+  </div>
+</section>
+
+<div class="modal-backdrop" id="auto-assign-backdrop">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>Auto-Assign Results</h3>
+      <button type="button" class="modal-close" id="close-auto-assign-modal">Close</button>
+    </div>
+    <p>Considered: {{ auto_assign_result.stats.considered }} | Assigned: {{ auto_assign_result.stats.assignedCount }} | Unassigned: {{ auto_assign_result.stats.unassignedCount }}</p>
+    {% if auto_assign_result.unassigned %}
+    <h4>Unassigned Events</h4>
+    <ul>
+      {% for item in auto_assign_result.unassigned %}
+      <li>{{ item.eventId or '-' }}: {{ item.reason }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>All considered events were assigned successfully.</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<form method="post" class="card">
+  <input type="hidden" name="action" value="create_event" />
+  <h3>Schedule Office Event</h3>
+  <div class="two-col">
+    <label>Event type
+      <select name="event_type">
+        {% for event_type in event_types %}
+        <option value="{{ event_type }}">{{ event_type }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Location
+      <select name="location_id" required>
+        {% for location in locations %}
+        <option value="{{ location.id }}">{{ location.nickname }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Clinician / Board Member
+      <select name="clinician_id">
+        <option value="">none</option>
+        {% if room_schedulers %}
+        <optgroup label="Board of Directors">
+          {% for person in room_schedulers %}
+          <option value="{{ person.scheduler_id }}">{{ person.name }} (board member)</option>
+          {% endfor %}
+        </optgroup>
+        {% endif %}
+        <optgroup label="Clinicians">
+        {% for clinician in clinicians %}
+        <option value="{{ clinician.clinician_id }}">{{ clinician.name }}</option>
+        {% endfor %}
+        </optgroup>
+      </select>
+    </label>
+    <label>Start (local)
+      <input type="datetime-local" name="start_at_utc" required />
+    </label>
+    <label>End (local)
+      <input type="datetime-local" name="end_at_utc" required />
+    </label>
+    <label>Client ref (optional) <input name="client_ref" /></label>
+    <label>Title (optional) <input name="title" /></label>
+  </div>
+  <label>Notes (optional) <textarea name="notes"></textarea></label>
+  <label class="choice-row"><input type="checkbox" name="override_out_of_office" /> <span>Override clinician not scheduled in-office warning</span></label>
+  <label>Override note (optional) <input name="override_note" /></label>
+  <button type="submit">Add Event</button>
+</form>
+
+<table>
+  <thead>
+    <tr><th>Time (America/Chicago)</th><th>Location</th><th>Clinician/Title</th><th>Event type</th><th>Source</th><th>Warning</th><th>Office</th></tr>
+  </thead>
+  <tbody>
+    {% for event in events %}
+    <tr>
+      <td>{{ event.start_at_local }} - {{ event.end_at_local }}</td>
+      <td>{{ event.location_name }}</td>
+      <td>{{ event.clinician_name or "-" }}<br /><small>{{ event.title or event.event_type }}</small></td>
+      <td>{{ event.event_type }}</td>
+      <td>{{ event.source or '-' }}{% if event.locked %} (locked){% endif %}</td>
+      <td>
+        {% if event.out_of_office_flag %}
+        <span class="warning-badge" title="{{ event.out_of_office_reason }}">Out of office hours</span>
+        {% if event.out_of_office_override %}
+        <div><small>override saved</small></div>
+        {% endif %}
+        {% else %}
+        -
+        {% endif %}
+      </td>
+      <td>
+        <form method="post" class="inline-form gap-row">
+          <input type="hidden" name="action" value="assign_office" />
+          <input type="hidden" name="event_id" value="{{ event.id }}" />
+          <select name="office_id">
+            <option value="">Select office</option>
+            {% for office in offices_by_location.get(event.location_id, []) %}
+              {% if office.is_active %}
+              <option value="{{ office.id }}" {% if office.id == event.office_id %}selected{% endif %}>{{ office.nickname }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+          <label class="choice-row"><input type="checkbox" name="override_out_of_office" /> <span>override</span></label>
+          <input name="override_note" placeholder="override note" />
+          <button type="submit">Assign</button>
+        </form>
+        {% if event.locked %}
+        <form method="post" class="inline-form gap-row">
+          <input type="hidden" name="action" value="unlock_event" />
+          <input type="hidden" name="event_id" value="{{ event.id }}" />
+          <input name="unlock_note" placeholder="unlock note" />
+          <button type="submit">Unlock</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7">No events in this range.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if auto_assign_result %}
+<script>
+  const backdrop = document.getElementById("auto-assign-backdrop");
+  const openBtn = document.getElementById("open-auto-assign-modal");
+  const closeBtn = document.getElementById("close-auto-assign-modal");
+
+  function openModal() {
+    backdrop.classList.add("modal-open");
+  }
+
+  function closeModal() {
+    backdrop.classList.remove("modal-open");
+  }
+
+  openBtn.addEventListener("click", openModal);
+  closeBtn.addEventListener("click", closeModal);
+  backdrop.addEventListener("click", (event) => {
+    if (event.target === backdrop) {
+      closeModal();
+    }
+  });
+
+  openModal();
+</script>
+{% endif %}
+
+<script>
+  const allOfficeBox = document.querySelector("input[data-office-all]");
+  const officeBoxes = document.querySelectorAll("input[data-office-item]");
+  if (allOfficeBox) {
+    allOfficeBox.addEventListener("change", () => {
+      if (allOfficeBox.checked) {
+        officeBoxes.forEach((box) => {
+          box.checked = false;
+        });
+      }
+    });
+  }
+  officeBoxes.forEach((box) => {
+    box.addEventListener("change", () => {
+      if (box.checked && allOfficeBox) {
+        allOfficeBox.checked = false;
+      }
+    });
+  });
+</script>
+{% endblock %}

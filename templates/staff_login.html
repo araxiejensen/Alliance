@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Staff Login</h2>
+  <p>Enter the staff password to view clinician profiles and client matches.</p>
+  <form method="post">
+    <label>Staff password <input id="staff-password" type="password" name="staff_access_code" autocomplete="current-password" required /></label>
+    <label class="choice-row"><input id="staff-password-toggle" type="checkbox" /> <span>Show password</span></label>
+    <button type="submit">Login</button>
+  </form>
+</section>
+<script>
+  (function () {
+    const input = document.getElementById("staff-password");
+    const toggle = document.getElementById("staff-password-toggle");
+    if (!input || !toggle) return;
+    toggle.addEventListener("change", () => {
+      input.type = toggle.checked ? "text" : "password";
+    });
+  })();
+</script>
+{% endblock %}

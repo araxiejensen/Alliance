@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Scheduling Guardrails</h2>
+
+<form method="post" class="card">
+  <input type="hidden" name="action" value="save_guardrails" />
+  <input type="hidden" name="selected_month" value="{{ selected_month }}" />
+  <h3>Clinic Schedule Window</h3>
+  <p class="muted">Set each open day (Mon-Sat) and opening/closing time used by the auto-scheduler.</p>
+  <table>
+    <thead>
+      <tr><th>Day</th><th>Open</th><th>Opening</th><th>Closing</th></tr>
+    </thead>
+    <tbody>
+      {% for day_idx, day_label in weekday_rows %}
+      {% set cfg = settings.operating_hours_json.get(day_idx|string, {}) %}
+      <tr>
+        <td>{{ day_label }}</td>
+        <td><input type="checkbox" name="operating_day_{{ day_idx }}" {% if not cfg.get('closed', False) %}checked{% endif %} /></td>
+        <td>
+          <select name="operating_open_{{ day_idx }}">
+            {% set selected_open = cfg.get('open', '08:00') %}
+            {% for option in operating_time_options %}
+            <option value="{{ option.value }}" {% if option.value == selected_open %}selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+          </select>
+        </td>
+        <td>
+          <select name="operating_close_{{ day_idx }}">
+            {% set selected_close = cfg.get('close', '20:00') %}
+            {% for option in operating_time_options %}
+            <option value="{{ option.value }}" {% if option.value == selected_close %}selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+          </select>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h3>Deadlines and Fairness</h3>
+  <div class="two-col">
+    <label>Fairness lookback months <input type="number" name="fairness_lookback_months" value="{{ settings.fairness_lookback_months }}" min="1" max="12" /></label>
+    <label>Preference deadline day <input type="number" name="monthly_preference_deadline_day" value="{{ settings.monthly_preference_deadline_day }}" min="1" max="28" /></label>
+    <label>Preference deadline time <input type="time" name="monthly_preference_deadline_time" value="{{ preference_deadline_time }}" /></label>
+    <label>Swap deadline day <input type="number" name="swap_deadline_day" value="{{ settings.swap_deadline_day }}" min="1" max="28" /></label>
+    <label>Swap deadline time <input type="time" name="swap_deadline_time" value="{{ swap_deadline_time }}" /></label>
+  </div>
+
+  <h3>Other Scheduler Settings</h3>
+  <div class="two-col">
+    <label>Default location
+      <select name="default_location_id">
+        <option value="">Select location</option>
+        {% for location in locations %}
+        <option value="{{ location.id }}" {% if settings.default_location_id == location.id %}selected{% endif %}>{{ location.nickname }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Room buffer minutes <input type="number" name="room_buffer_minutes" value="{{ settings.room_buffer_minutes }}" min="0" /></label>
+    <label>Default Open
+      <select name="operating_start_hour">
+        {% for option in operating_time_options %}
+        <option value="{{ option.value }}" {% if option.value == fallback_open_time %}selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Default Close
+      <select name="operating_end_hour">
+        {% for option in operating_time_options %}
+        <option value="{{ option.value }}" {% if option.value == fallback_close_time %}selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Prime start hour
+      <select name="prime_start_hour">
+        {% for option in operating_time_options %}
+        <option value="{{ option.value }}" {% if option.value == prime_start_time %}selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Prime end hour
+      <select name="prime_end_hour">
+        {% for option in operating_time_options %}
+        <option value="{{ option.value }}" {% if option.value == prime_end_time %}selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>PTO minutes per day <input type="number" name="pto_day_minutes" value="{{ settings.pto_day_minutes }}" min="60" /></label>
+    <label>PTO days per year <input type="number" step="0.1" name="pto_days_per_year" value="{{ settings.pto_days_per_year }}" min="0" /></label>
+    <label>PTO waiting period days <input type="number" name="pto_waiting_period_days" value="{{ settings.pto_waiting_period_days }}" min="0" /></label>
+  </div>
+  <button type="submit">Save Guardrails</button>
+</form>
+
+<section class="card">
+  <h3>Automation Summary</h3>
+  <p>For <strong>{{ selected_month }}</strong>, preferences lock automatically at <strong>{{ selected_month_deadline.strftime('%Y-%m-%d %H:%M') }}</strong> local time.</p>
+  <p class="muted">After lock, the scheduler auto-publishes the in-office month. Manual lock/publish actions were removed.</p>
+</section>
+
+<form method="post" class="card">
+  <input type="hidden" name="action" value="calculate_prime_hours" />
+  <input type="hidden" name="selected_month" value="{{ selected_month }}" />
+  <input type="hidden" name="target_month" value="{{ selected_month }}" />
+  <h3>Prime Hours Calculation</h3>
+  <p class="muted">Use historical office scheduling patterns (last 2 years, seasonally weighted by month) to calculate prime hours for {{ selected_month }}.</p>
+  <p><strong>Last calculated:</strong> {{ prime_calc_local }}{% if settings.prime_hours_last_calculated_month %} for {{ settings.prime_hours_last_calculated_month }}{% endif %}{% if settings.prime_hours_last_calculated_by %} by {{ settings.prime_hours_last_calculated_by }}{% endif %}</p>
+  {% if prime_calc_summary and prime_calc_summary.top_hour_utilization %}
+  <p class="muted">
+    Top demand hours:
+    {% for row in prime_calc_summary.top_hour_utilization %}
+      {{ row.hour_label }} ({{ row.utilization }}){% if not loop.last %}, {% endif %}
+    {% endfor %}
+  </p>
+  {% endif %}
+  <button type="submit">Calculate Prime Hours</button>
+</form>
+{% endblock %}

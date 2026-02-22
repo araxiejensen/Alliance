@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Office Calendar</h2>
+
+<form method="get" class="card">
+  <h3>Chart Filters</h3>
+  <fieldset>
+    <legend>Locations</legend>
+    <div class="likert-inline-row">
+      {% for location in locations %}
+      <label class="choice-row">
+        <input type="checkbox" name="location_id" value="{{ location.id }}" {% if location.id in selected_location_ids %}checked{% endif %} />
+        <span>{{ location.nickname }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Months to display</legend>
+    <div class="likert-inline-row">
+      <label class="choice-row"><input type="checkbox" name="months" value="1" {% if 1 in selected_month_options %}checked{% endif %} /> <span>1 month</span></label>
+      <label class="choice-row"><input type="checkbox" name="months" value="2" {% if 2 in selected_month_options %}checked{% endif %} /> <span>2 months</span></label>
+      <label class="choice-row"><input type="checkbox" name="months" value="3" {% if 3 in selected_month_options %}checked{% endif %} /> <span>3 months</span></label>
+      <label class="choice-row"><input type="checkbox" name="months" value="4" {% if 4 in selected_month_options %}checked{% endif %} /> <span>4 months</span></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Offices to display</legend>
+    <div class="likert-inline-row">
+      <label class="choice-row">
+        <input type="checkbox" name="office_id" value="all" data-office-all {% if office_filter_all %}checked{% endif %} />
+        <span>All</span>
+      </label>
+      {% for office in office_filter_options %}
+      <label class="choice-row">
+        <input type="checkbox" name="office_id" value="{{ office.id }}" data-office-item {% if office.id in selected_office_ids %}checked{% endif %} />
+        <span>{{ office.label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <label>Start month
+    <input type="month" name="start_month" value="{{ start_month }}" />
+  </label>
+  <button type="submit">Update Calendar</button>
+</form>
+
+{% for chart in charts %}
+<section class="card">
+  <h3>{{ chart.month_label }} | {{ chart.location.nickname }} Office Calendar</h3>
+  <p>
+    Used: {{ chart.report.used_pct }}% | Available: {{ chart.report.available_pct }}% |
+    Session {{ chart.report.by_type_pct.session }}%,
+    Supervision {{ chart.report.by_type_pct.supervision }}%,
+    Group {{ chart.report.by_type_pct.group }}%,
+    Hold {{ chart.report.by_type_pct.hold }}%,
+    Meeting {{ chart.report.by_type_pct.meeting }}%
+  </p>
+  <p class="legend-inline-text">
+    <span class="legend-text-available">Green = available</span> |
+    <span class="legend-text-session">Yellow = session</span> |
+    <span class="legend-text-supervision">Orange = supervision</span> |
+    <span class="legend-text-group">Blue = group</span> |
+    <span class="legend-text-hold">Red = hold</span> |
+    <span class="legend-text-meeting">Gray = meeting</span>
+  </p>
+  <p class="muted">When a clinician is scheduled, their initials appear in the colored slot.</p>
+  <div class="calendar-grid-wrap">
+    {% if chart.office_grid and chart.office_grid.offices %}
+    {% for office_group in chart.office_grid.offices %}
+    <div class="office-stack-block">
+      <h4>{{ office_group.office.nickname }}</h4>
+      <table class="office-block-calendar">
+        <thead>
+          <tr>
+            <th class="time-col sticky-head">Time</th>
+            {% for day in chart.office_grid.day_columns %}
+            <th class="sticky-head" title="{{ day.title }}">{{ day.label }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for hour in chart.office_grid.time_rows %}
+          <tr>
+            <th class="time-col">{{ "%02d:00"|format(hour) }}</th>
+            {% for day in chart.office_grid.day_columns %}
+            {% set cell = office_group.cells.get(day.day_key ~ "|" ~ hour, {"status": "closed", "initials": "", "label": ""}) %}
+            <td class="status-{{ cell.status }}" title="{{ cell.label }} - {{ cell.status }}">{{ cell.initials }}</td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p>No active offices for this location.</p>
+    {% endif %}
+  </div>
+</section>
+{% else %}
+<section class="card"><p>Select at least one location to view charts.</p></section>
+{% endfor %}
+<script>
+  document.addEventListener("change", function (event) {
+    const target = event.target;
+    if (!target.matches("input[type='checkbox'][data-office-all]")) return;
+    const items = document.querySelectorAll("input[type='checkbox'][data-office-item]");
+    if (target.checked) {
+      items.forEach((it) => { it.checked = true; });
+    }
+  });
+</script>
+{% endblock %}

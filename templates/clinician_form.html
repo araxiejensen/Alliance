@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Clinician Screener (Stored in ClinicianProfiles)</h2>
+<form method="post" class="checkbox-columns-form">
+  <section class="card">
+    <h3>Identity & Role</h3>
+    <p class="muted">Enter core professional details so staffing, compliance, and scheduling rules are applied correctly.</p>
+    <label>Name <input name="name" required /></label>
+    <p style="color: #b00020;">Your clinician ID wil be used to scheduling, matching and login. If the admin has not assigned you a clinian ID, be sure you choose one you will remember.</p>
+    <label>Clinician ID <input id="clinician_id" name="clinician_id" readonly /></label>
+    <label>Role
+      <select name="role">
+        <option>Intern</option>
+        <option>Licensed</option>
+        <option>Supervisor</option>
+      </select>
+    </label>
+    <label>License type
+      <select name="license_type" required>
+        {% for license_type in license_types %}
+        <option value="{{ license_type }}">{{ license_type }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Start date <input type="date" name="start_date" /></label>
+    <label>Required in-office hours per week <input type="number" name="required_hours_per_week" min="0" step="0.5" value="12" /></label>
+    <label>Email (for outbox schedule drafts) <input type="email" name="clinician_email" /></label>
+    <label>Telephone
+      <input
+        name="clinician_phone"
+        type="tel"
+        inputmode="numeric"
+        autocomplete="tel"
+        placeholder="(555) 123-4567"
+        pattern="^\(\d{3}\)\s\d{3}-\d{4}$"
+        maxlength="14"
+        data-phone-mask="us"
+      />
+    </label>
+    <p class="muted">For matching reasons, please share identity fields when you are comfortable.</p>
+    <label>Gender identity
+      <select name="gender_identity">
+        <option value="">select one</option>
+        <option>woman</option>
+        <option>man</option>
+        <option>nonbinary</option>
+        <option>genderqueer</option>
+        <option>transgender</option>
+        <option>prefer not to say</option>
+      </select>
+    </label>
+    <label>Sexual identity
+      <select name="sexual_identity">
+        <option value="">select one</option>
+        <option>straight</option>
+        <option>gay</option>
+        <option>lesbian</option>
+        <option>bisexual</option>
+        <option>pansexual</option>
+        <option>queer</option>
+        <option>asexual</option>
+        <option>prefer not to say</option>
+      </select>
+    </label>
+    <label class="choice-row"><input type="checkbox" name="is_accepting_new_clients" checked /> <span>Accepting new clients</span></label>
+  </section>
+
+  <section class="card">
+    <h3>Availability</h3>
+    <p class="muted">Set non-negotiables used to include or exclude client matches and scheduling options.</p>
+    <label>Legal states (comma separated, e.g. CA,WA) <input name="legal_states" /></label>
+    <fieldset>
+      <legend>Formats</legend>
+      <div class="likert-inline-row">
+        <label class="choice-row"><input type="checkbox" name="formats" value="telehealth" /> <span>telehealth</span></label>
+        <label class="choice-row"><input type="checkbox" name="formats" value="in-person" /> <span>in-person</span></label>
+        <label class="choice-row"><input type="checkbox" name="formats" value="both" /> <span>both</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Modalities offered</legend>
+      <div class="likert-inline-row">
+        <label class="choice-row"><input type="checkbox" name="modalities_offered" value="individual" /> <span>individual</span></label>
+        <label class="choice-row"><input type="checkbox" name="modalities_offered" value="couples" /> <span>couples</span></label>
+        <label class="choice-row"><input type="checkbox" name="modalities_offered" value="family" /> <span>family</span></label>
+        <label class="choice-row"><input type="checkbox" name="modalities_offered" value="groups" /> <span>groups</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Languages</legend>
+      <label class="choice-row"><input type="checkbox" name="languages" value="English" /> <span>English</span></label>
+      <label class="choice-row"><input type="checkbox" name="languages" value="Spanish" /> <span>Spanish</span></label>
+      <label class="choice-row"><input type="checkbox" name="languages" value="Polish" /> <span>Polish</span></label>
+      <label class="choice-row"><input type="checkbox" name="languages" value="Chinese" /> <span>Chinese</span></label>
+      <label class="choice-row"><input type="checkbox" name="languages" value="other" /> <span>other</span></label>
+      <label>Other language <input name="languages_other" /></label>
+    </fieldset>
+    <fieldset>
+      <legend>Availability blocks</legend>
+      {% for b in blocks %}
+      <label class="choice-row"><input type="checkbox" name="availability_blocks" value="{{ b }}" /> <span>{{ b | labelize }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <p class="muted">Interns are constrained to in-person office hours in matching.</p>
+    <fieldset>
+      <legend>Payment options</legend>
+      <label class="choice-row"><input type="checkbox" name="payment_options" value="insurance" /> <span>insurance</span></label>
+      <label class="choice-row"><input type="checkbox" name="payment_options" value="self-pay" /> <span>self-pay</span></label>
+      <label class="choice-row"><input type="checkbox" name="payment_options" value="sliding scale" /> <span>sliding scale</span></label>
+    </fieldset>
+    <label>Age min <input type="number" name="age_range_min" min="0" max="120" value="13" /></label>
+    <label>Age max <input type="number" name="age_range_max" min="0" max="120" value="99" /></label>
+  </section>
+
+  <section class="card">
+    <h3>Clinical Fit</h3>
+    <p class="muted">Describe your competencies and focus areas so clinical appropriateness is weighted accurately.</p>
+    <fieldset>
+      <legend>Focus areas top (up to 8)</legend>
+      {% for c in concerns %}
+      <label class="choice-row"><input type="checkbox" name="focus_areas_top" value="{{ c }}" /> <span>{{ c }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <fieldset>
+      <legend>Acuity comfort</legend>
+      <div class="acuity-scale-row">
+        <span class="acuity-scale-item">Suicide safety planning</span>
+        <label class="choice-row"><input type="checkbox" data-single="risk_suicide_level" name="risk_suicide_level" value="experienced" /> <span>experienced</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="risk_suicide_level" name="risk_suicide_level" value="comfortable" /> <span>comfortable</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="risk_suicide_level" name="risk_suicide_level" value="possible" /> <span>possible</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="risk_suicide_level" name="risk_suicide_level" value="not a good idea" /> <span>not a good idea</span></label>
+      </div>
+      <div class="acuity-scale-row">
+        <span class="acuity-scale-item">IPV response</span>
+        <label class="choice-row"><input type="checkbox" data-single="risk_ipv_level" name="risk_ipv_level" value="experienced" /> <span>experienced</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="risk_ipv_level" name="risk_ipv_level" value="comfortable" /> <span>comfortable</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="risk_ipv_level" name="risk_ipv_level" value="possible" /> <span>possible</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="risk_ipv_level" name="risk_ipv_level" value="not a good idea" /> <span>not a good idea</span></label>
+      </div>
+      <div class="acuity-scale-row">
+        <span class="acuity-scale-item">SUD competence</span>
+        <label class="choice-row"><input type="checkbox" data-single="risk_sud_level" name="risk_sud_level" value="experienced" /> <span>experienced</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="risk_sud_level" name="risk_sud_level" value="comfortable" /> <span>comfortable</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="risk_sud_level" name="risk_sud_level" value="possible" /> <span>possible</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="risk_sud_level" name="risk_sud_level" value="not a good idea" /> <span>not a good idea</span></label>
+      </div>
+      <div class="acuity-scale-row">
+        <span class="acuity-scale-item">Psychosis-spectrum outpatient competence</span>
+        <label class="choice-row"><input type="checkbox" data-single="risk_psychosis_level" name="risk_psychosis_level" value="experienced" /> <span>experienced</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="risk_psychosis_level" name="risk_psychosis_level" value="comfortable" /> <span>comfortable</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="risk_psychosis_level" name="risk_psychosis_level" value="possible" /> <span>possible</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="risk_psychosis_level" name="risk_psychosis_level" value="not a good idea" /> <span>not a good idea</span></label>
+      </div>
+    </fieldset>
+    <label>Trauma capability
+      <select name="trauma_capability">
+        <option>not trauma-focused</option>
+        <option>stabilization only</option>
+        <option>trauma processing capable</option>
+      </select>
+    </label>
+    <label>Trauma methods (comma separated) <input name="trauma_methods" /></label>
+    <label>Exclusions not appropriate (comma separated) <input name="exclusions_not_appropriate" /></label>
+    <label>Exclusions notes <textarea name="exclusions_notes"></textarea></label>
+  </section>
+
+  <section class="card">
+    <h3>Alliance Style (1-5 checkboxes)</h3>
+    <p class="muted">Choose your style defaults to improve alliance-fit predictions before the first appointment.</p>
+    <fieldset>
+      <legend>Structure</legend>
+      <div class="likert-inline-row">
+        <label class="choice-row"><input type="checkbox" data-single="structure" name="structure" value="1" /> <span>1 = none</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="structure" name="structure" value="2" /> <span>2 = a little</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="structure" name="structure" value="3" /> <span>3 = half and half</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="structure" name="structure" value="4" /> <span>4 = I like it</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="structure" name="structure" value="5" /> <span>5 = I provide it</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Directness/challenge</legend>
+      <div class="likert-inline-row">
+        <label class="choice-row"><input type="checkbox" data-single="directness" name="directness" value="1" /> <span>1 = none</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="directness" name="directness" value="2" /> <span>2 = a little</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="directness" name="directness" value="3" /> <span>3 = half and half</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="directness" name="directness" value="4" /> <span>4 = I like it</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="directness" name="directness" value="5" /> <span>5 = I provide it</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Pace</legend>
+      <div class="likert-inline-row">
+        <label class="choice-row"><input type="checkbox" data-single="pace" name="pace" value="1" /> <span>1 = crawling</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="pace" name="pace" value="2" /> <span>2 = taking a few steps</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="pace" name="pace" value="3" /> <span>3 = walking</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="pace" name="pace" value="4" /> <span>4 = speed walking</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="pace" name="pace" value="5" /> <span>5 = marathon ready</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Emotion/somatic emphasis</legend>
+      <div class="likert-inline-row">
+        <label class="choice-row"><input type="checkbox" data-single="emotion_somatic_emphasis" name="emotion_somatic_emphasis" value="1" /> <span>1 = none</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="emotion_somatic_emphasis" name="emotion_somatic_emphasis" value="2" /> <span>2 = a little</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="emotion_somatic_emphasis" name="emotion_somatic_emphasis" value="3" /> <span>3 = half and half</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="emotion_somatic_emphasis" name="emotion_somatic_emphasis" value="4" /> <span>4 = I like it</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="emotion_somatic_emphasis" name="emotion_somatic_emphasis" value="5" /> <span>5 = I provide it</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Homework frequency</legend>
+      <div class="likert-inline-row">
+        <label class="choice-row"><input type="checkbox" data-single="homework_frequency" name="homework_frequency" value="1" /> <span>1 = none</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="homework_frequency" name="homework_frequency" value="2" /> <span>2 = a little</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="homework_frequency" name="homework_frequency" value="3" /> <span>3 = half and half</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="homework_frequency" name="homework_frequency" value="4" /> <span>4 = I like it</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="homework_frequency" name="homework_frequency" value="5" /> <span>5 = I provide it</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Guidance ratio</legend>
+      <div class="likert-inline-row">
+        <label class="choice-row"><input type="checkbox" data-single="guidance_ratio" name="guidance_ratio" value="1" /> <span>1 = none</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="guidance_ratio" name="guidance_ratio" value="2" /> <span>2 = a little</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="guidance_ratio" name="guidance_ratio" value="3" /> <span>3 = half and half</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="guidance_ratio" name="guidance_ratio" value="4" /> <span>4 = I like it</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="guidance_ratio" name="guidance_ratio" value="5" /> <span>5 = I provide it</span></label>
+      </div>
+    </fieldset>
+
+    <label>Orientation feel
+      <select name="orientation_feel">
+        <option>skills/tools</option>
+        <option>insight/meaning</option>
+        <option selected>balanced</option>
+      </select>
+    </label>
+    <label>Spirituality integration stance
+      <select name="spirituality_integration_stance">
+        <option value="client-led only">client should lead</option>
+        <option value="not discussing spirituality/religion">I'd rather not talk spirituality or religion</option>
+        <option value="happy to integrate spirituality">happy to integrate spirituality</option>
+      </select>
+    </label>
+    <fieldset>
+      <legend>Experience tags</legend>
+      {% for t in experience_tags %}
+      <label class="choice-row"><input type="checkbox" name="experience_tags" value="{{ t }}" /> <span>{{ t }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <label>Preferred weekly hours <input type="number" name="preferred_total_hours" min="0" value="20" /></label>
+    <fieldset>
+      <legend>Preferred in-office days</legend>
+      <label class="choice-row"><input type="checkbox" name="preferred_in_office_days" value="monday" /> <span>monday</span></label>
+      <label class="choice-row"><input type="checkbox" name="preferred_in_office_days" value="tuesday" /> <span>tuesday</span></label>
+      <label class="choice-row"><input type="checkbox" name="preferred_in_office_days" value="wednesday" /> <span>wednesday</span></label>
+      <label class="choice-row"><input type="checkbox" name="preferred_in_office_days" value="thursday" /> <span>thursday</span></label>
+      <label class="choice-row"><input type="checkbox" name="preferred_in_office_days" value="friday" /> <span>friday</span></label>
+      <label class="choice-row"><input type="checkbox" name="preferred_in_office_days" value="saturday" /> <span>saturday</span></label>
+    </fieldset>
+    <label>Preferred in-office time window (e.g. 09:00-15:00) <input name="preferred_in_office_window" /></label>
+    <fieldset>
+      <legend>Preferred telehealth days</legend>
+      <label class="choice-row"><input type="checkbox" name="preferred_telehealth_days" value="monday" /> <span>monday</span></label>
+      <label class="choice-row"><input type="checkbox" name="preferred_telehealth_days" value="tuesday" /> <span>tuesday</span></label>
+      <label class="choice-row"><input type="checkbox" name="preferred_telehealth_days" value="wednesday" /> <span>wednesday</span></label>
+      <label class="choice-row"><input type="checkbox" name="preferred_telehealth_days" value="thursday" /> <span>thursday</span></label>
+      <label class="choice-row"><input type="checkbox" name="preferred_telehealth_days" value="friday" /> <span>friday</span></label>
+      <label class="choice-row"><input type="checkbox" name="preferred_telehealth_days" value="saturday" /> <span>saturday</span></label>
+    </fieldset>
+    <label>Preferred telehealth time window (e.g. 16:00-20:00) <input name="preferred_telehealth_window" /></label>
+    <label>Caseload current (optional) <input type="number" name="caseload_current" min="0" value="0" /></label>
+  </section>
+
+  <button type="submit">Save Clinician Profile</button>
+</form>
+<script>
+  function generateClinicianIdFromName(name) {
+    const raw = (name || "").trim().toLowerCase();
+    if (!raw) return "";
+    const parts = raw.split(/\s+/).filter(Boolean);
+    if (!parts.length) return "";
+    const firstInitial = (parts[0].replace(/[^a-z0-9]/g, "").slice(0, 1) || "");
+    const lastName = parts[parts.length - 1].replace(/[^a-z0-9]/g, "");
+    const year = String(new Date().getFullYear()).slice(-2);
+    return (firstInitial + lastName + year).replace(/e/g, "3").replace(/s/g, "5").replace(/o/g, "0");
+  }
+
+  const nameInput = document.querySelector("input[name='name']");
+  const clinicianIdInput = document.getElementById("clinician_id");
+  if (nameInput && clinicianIdInput) {
+    const syncId = function () {
+      clinicianIdInput.value = generateClinicianIdFromName(nameInput.value);
+    };
+    nameInput.addEventListener("input", syncId);
+    nameInput.addEventListener("blur", syncId);
+    syncId();
+  }
+
+  document.addEventListener("change", function (event) {
+    const target = event.target;
+    if (!target.matches("input[type='checkbox'][data-single]")) {
+      return;
+    }
+    if (!target.checked) {
+      return;
+    }
+    const key = target.getAttribute("data-single");
+    const group = document.querySelectorAll("input[type='checkbox'][data-single='" + key + "']");
+    group.forEach((input) => {
+      if (input !== target) {
+        input.checked = false;
+      }
+    });
+  });
+
+  document.addEventListener("input", function (event) {
+    const target = event.target;
+    if (!target.matches("input[data-phone-mask='us']")) {
+      return;
+    }
+    const digits = (target.value || "").replace(/\D/g, "").slice(0, 10);
+    if (!digits) {
+      target.value = "";
+      return;
+    }
+    if (digits.length <= 3) {
+      target.value = "(" + digits;
+      return;
+    }
+    if (digits.length <= 6) {
+      target.value = "(" + digits.slice(0, 3) + ") " + digits.slice(3);
+      return;
+    }
+    target.value = "(" + digits.slice(0, 3) + ") " + digits.slice(3, 6) + "-" + digits.slice(6);
+  });
+</script>
+{% endblock %}

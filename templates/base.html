@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alliance-Informed Matching</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body>
+    <header>
+      <div class="header-row">
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="main-nav">
+          &#9776;
+        </button>
+        <a href="{{ url_for('index') }}" class="header-brand" aria-label="Alliance-Informed Matching home">
+          <img class="header-logo" src="{{ url_for('public_files', filename='garden-refuge-logo.png') }}" alt="Garden Refuge logo" />
+          <span class="header-title">Alliance-Informed Matching</span>
+        </a>
+      </div>
+      <nav id="main-nav">
+        <a href="{{ url_for('index') }}">Home</a>
+        {% if not session.get("is_staff") and not session.get("is_board") %}
+        <a href="{{ url_for('intake_new') }}">Client Screener</a>
+        {% endif %}
+        {% if session.get("is_staff") %}
+        <a href="{{ url_for('matches_list') }}">Matches</a>
+        <a href="{{ url_for('staff_scheduler') }}">Scheduler</a>
+        <a href="{{ url_for('clinician_new') }}">Clinician Screener</a>
+        <a href="{{ url_for('help_center') }}">Help</a>
+        <form method="post" action="{{ url_for('staff_logout') }}" class="inline-form">
+          <button type="submit">Staff Logout</button>
+        </form>
+        {% elif session.get("is_board") %}
+        <a href="{{ url_for('staff_rooms_scheduler') }}">Office Scheduler</a>
+        <a href="{{ url_for('office_calendar') }}">Office Calendar</a>
+        <a href="{{ url_for('staff_outbox') }}">Email</a>
+        <a href="{{ url_for('help_center') }}">Help</a>
+        <form method="post" action="{{ url_for('staff_logout') }}" class="inline-form">
+          <button type="submit">Board Logout</button>
+        </form>
+        {% elif session.get("is_admin") %}
+        <a href="{{ url_for('staff_rooms_scheduler') }}">Office Scheduler</a>
+        <a href="{{ url_for('office_calendar') }}">Office Calendar</a>
+        <a href="{{ url_for('staff_outbox') }}">Email Outbox</a>
+        <a href="{{ url_for('settings_home') }}">Settings</a>
+        <a href="{{ url_for('matches_list') }}">Matches</a>
+        <form method="post" action="{{ url_for('staff_logout') }}" class="inline-form">
+          <button type="submit">Administration Logout</button>
+        </form>
+        {% elif session.get("clinician_id") %}
+        <a href="{{ url_for('clinician_schedule') }}">My Schedule</a>
+        <a href="{{ url_for('clinician_preferences') }}">My Preferences</a>
+        <a href="{{ url_for('clinician_pto') }}">My PTO</a>
+        <a href="{{ url_for('office_calendar') }}">Office Calendar</a>
+        <form method="post" action="{{ url_for('clinician_logout') }}" class="inline-form">
+          <button type="submit">Clinician Logout</button>
+        </form>
+        {% else %}
+        <a href="{{ url_for('staff_entry') }}">Staff</a>
+        <a href="{{ url_for('board_entry') }}">Board</a>
+        <a href="{{ url_for('administration_entry') }}">Administration</a>
+        {% endif %}
+      </nav>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <section class="alerts">
+          {% for category, message in messages %}
+            <div class="alert {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+
+    <main>
+      {% block content %}{% endblock %}
+    </main>
+    <script>
+      (function () {
+        const button = document.getElementById("nav-toggle");
+        const nav = document.getElementById("main-nav");
+        if (!button || !nav) return;
+        button.addEventListener("click", () => {
+          const isOpen = nav.classList.toggle("open");
+          button.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        });
+      })();
+    </script>
+  </body>
+</html>

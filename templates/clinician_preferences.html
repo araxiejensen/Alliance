@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Monthly Preferences</h2>
+<p>{{ clinician.name }} | Month: {{ month }} | Deadline: {{ deadline_local.strftime('%Y-%m-%d %H:%M') }} (local)</p>
+<p class="muted">Submit your next-month constraints and preferences before the deadline to improve your scheduling priority.</p>
+{% if locked %}
+<p class="muted">Preferences are locked for this month.</p>
+{% endif %}
+<form method="post" class="card checkbox-columns-form">
+  <input type="hidden" name="month" value="{{ month }}" />
+  <fieldset>
+    <legend>Hard constraints</legend>
+    <label>Unavailable days (choose any)</label>
+    {% for day in ['monday','tuesday','wednesday','thursday','friday','saturday'] %}
+    <label class="choice-row"><input type="checkbox" name="unavailable_days" value="{{ day }}" {% if day in pref.unavailable_days %}checked{% endif %} {% if locked %}disabled{% endif %}/> <span>{{ day }}</span></label>
+    {% endfor %}
+    <label class="choice-row"><input type="checkbox" name="cannot_work_evenings" {% if pref.cannot_work_evenings %}checked{% endif %} {% if locked %}disabled{% endif %}/> <span>Cannot work evenings</span></label>
+    <label>Max days per week <input type="number" name="max_days_per_week" min="1" max="6" value="{{ pref.max_days_per_week or '' }}" {% if locked %}disabled{% endif %}/></label>
+    <label>Max consecutive hours <input type="number" name="max_consecutive_hours" min="1" max="12" value="{{ pref.max_consecutive_hours or '' }}" {% if locked %}disabled{% endif %}/></label>
+  </fieldset>
+  <fieldset>
+    <legend>Soft preferences</legend>
+    <label>Preferred days (ranked by check order)</label>
+    {% for day in ['monday','tuesday','wednesday','thursday','friday','saturday'] %}
+    <label class="choice-row"><input type="checkbox" name="preferred_days" value="{{ day }}" {% if day in pref.preferred_days %}checked{% endif %} {% if locked %}disabled{% endif %}/> <span>{{ day }}</span></label>
+    {% endfor %}
+    <label>Preferred time blocks</label>
+    {% for block in ['morning','afternoon','evening'] %}
+    <label class="choice-row"><input type="checkbox" name="preferred_time_blocks" value="{{ block }}" {% if block in pref.preferred_time_blocks %}checked{% endif %} {% if locked %}disabled{% endif %}/> <span>{{ block }}</span></label>
+    {% endfor %}
+    <label>Preferred location
+      <select name="preferred_location_id" {% if locked %}disabled{% endif %}>
+        <option value="">No preference</option>
+        {% for location in locations %}
+        <option value="{{ location.id }}" {% if pref.preferred_location_id == location.id %}selected{% endif %}>{{ location.nickname }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Preferred room type
+      <select name="preferred_room_type" {% if locked %}disabled{% endif %}>
+        <option value="">No preference</option>
+        <option value="standard" {% if pref.preferred_room_type == 'standard' %}selected{% endif %}>standard</option>
+        <option value="large" {% if pref.preferred_room_type == 'large' %}selected{% endif %}>large</option>
+        <option value="group" {% if pref.preferred_room_type == 'group' %}selected{% endif %}>group</option>
+        <option value="play" {% if pref.preferred_room_type == 'play' %}selected{% endif %}>play</option>
+      </select>
+    </label>
+    <label class="choice-row"><input type="checkbox" name="cluster_days" {% if pref.cluster_days %}checked{% endif %} {% if locked %}disabled{% endif %}/> <span>Prefer clustered days</span></label>
+    <label>Target hours per week override <input type="number" step="0.5" min="0" name="target_hours_per_week" value="{{ pref.target_hours_per_week or '' }}" {% if locked %}disabled{% endif %}/></label>
+  </fieldset>
+  <fieldset>
+    <legend>Monthly In-Office Availability Request</legend>
+    <p class="muted">Check the specific in-office hours you are requesting for this month. This is used to populate office scheduling.</p>
+    <label>Requested location
+      <select name="in_office_location_id" {% if locked %}disabled{% endif %}>
+        <option value="">No location selected</option>
+        {% for location in locations %}
+        <option value="{{ location.id }}" {% if pref.in_office_location_id == location.id %}selected{% endif %}>{{ location.nickname }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="calendar-grid-wrap">
+      <table class="office-block-calendar availability-calendar">
+        <thead>
+          <tr>
+            <th class="sticky-head time-col">Time</th>
+            {% for day in in_office_calendar.day_columns %}
+            <th class="sticky-head">{{ day.label }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for hour in in_office_calendar.time_rows %}
+          <tr>
+            <td class="time-col">{{ "%02d:00"|format(hour) }}</td>
+            {% for day in in_office_calendar.day_columns %}
+            {% set key = day.day_idx|string ~ "|" ~ hour|string %}
+            {% if in_office_calendar.open_lookup.get(key) %}
+            <td>
+              <input
+                type="checkbox"
+                name="in_office_slots"
+                value="{{ key }}"
+                {% if slot_selected(pref.in_office_availability_json, day.day_idx, hour) %}checked{% endif %}
+                {% if locked %}disabled{% endif %}
+              />
+            </td>
+            {% else %}
+            <td class="status-closed"></td>
+            {% endif %}
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </fieldset>
+  <label>Notes <textarea name="notes" {% if locked %}disabled{% endif %}>{{ pref.notes or '' }}</textarea></label>
+  {% if not locked %}
+  <button type="submit">Submit Preferences</button>
+  {% endif %}
+</form>
+{% endblock %}

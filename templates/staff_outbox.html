@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Email</h2>
+<p>Drafts open in your local mail app using mailto links. Keep messages minimal and avoid sensitive details.</p>
+
+{% if not is_board_user %}
+<form method="post" class="card">
+  <h3>Client Email Grid</h3>
+  <p class="muted">Checked boxes are already confirmed sent. Check unsent boxes and click send to open drafts in Mail.</p>
+  <input type="hidden" name="action" value="grid_send_selected" />
+  <div class="email-grid-wrap">
+  <table class="email-grid-table">
+    <thead>
+      <tr>
+        <th>Client</th>
+        <th>Email Address</th>
+        <th>Invite 1</th>
+        <th>Next Steps</th>
+        <th>Triage</th>
+        <th>Reminder</th>
+        <th>Other</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for client in client_rows %}
+      <tr>
+        <td>{{ client.client_name or client.intake_id }}</td>
+        <td>{{ client.client_email or "-" }}</td>
+        {% set intake_id = client.intake_id %}
+        {% set mapping = [('screener_invite', 'Invite 1'), ('assignment_next_steps', 'Next Steps'), ('triage_internal', 'Triage'), ('reminder', 'Reminder'), ('other', 'Other')] %}
+        {% for key, label in mapping %}
+        {% set already_sent = (intake_id, key) in sent_matrix %}
+        <td>
+          {% if client.client_email %}
+          <input
+            type="checkbox"
+            name="grid_selected"
+            value="{{ intake_id }}|{{ key }}"
+            {% if already_sent %}checked disabled{% endif %}
+          />
+          {% else %}
+          -
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% else %}
+      <tr><td colspan="7">No clients in directory yet. Intake forms with name/email will populate this list.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <button type="submit">Send Selected</button>
+</form>
+{% endif %}
+
+<form method="post" class="card">
+  <h3>Board of Directors Email Grid</h3>
+  <p class="muted">Use checkboxes for individual sends. Use any <strong>Send ___ to All</strong> button to open one email addressed to all board recipients for that type.</p>
+  <div class="action-row">
+    <button type="submit" name="action" value="board_grid_send_selected">Send Selected</button>
+    <button type="submit" name="action" value="board_grid_send_all" data-board-email-type="board_update">
+      Send Update to All
+    </button>
+    <button type="submit" name="action" value="board_grid_send_all" data-board-email-type="board_meeting">
+      Send Board Meeting to All
+    </button>
+    <button type="submit" name="action" value="board_grid_send_all" data-board-email-type="board_vote">
+      Send Vote to All
+    </button>
+    <input type="hidden" name="board_email_type" id="board-email-type" value="" />
+  </div>
+  <div class="email-grid-wrap">
+  <table class="email-grid-table">
+    <thead>
+      <tr>
+        <th>Board Member</th>
+        <th>Email Address</th>
+        {% for key, label in board_mapping %}
+        <th>{{ label }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for person in board_rows %}
+      <tr>
+        <td>{{ person.name }}</td>
+        <td>{{ person.email or "-" }}</td>
+        {% for key, label in board_mapping %}
+        {% set board_ref = 'board:' ~ person.scheduler_id %}
+        {% set already_sent = (board_ref, key) in board_sent_matrix %}
+        <td>
+          {% if person.email %}
+          <input
+            type="checkbox"
+            name="board_grid_selected"
+            value="{{ person.scheduler_id }}|{{ key }}"
+            {% if already_sent %}checked disabled{% endif %}
+          />
+          {% else %}
+          -
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% else %}
+      <tr><td colspan="{{ 2 + (board_mapping|length) }}">No board members with email addresses found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</form>
+
+{% if not is_board_user %}
+<details class="card">
+  <summary><strong>Email Form Templates</strong></summary>
+  <table>
+    <thead>
+      <tr><th>Type</th><th>Subject Template</th><th>Body Template</th><th>Edit</th></tr>
+    </thead>
+    <tbody>
+      {% for key, template in templates.items() %}
+      <tr>
+        <td>{{ key }}</td>
+        <td>{{ template.subject or "-" }}</td>
+        <td><small>{{ template.body or "-" }}</small></td>
+        <td>
+          <button
+            type="button"
+            class="open-template-editor"
+            data-template-key="{{ key }}"
+          >
+            Edit
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</details>
+
+<div class="modal-backdrop" id="template-editor-backdrop">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>Edit Email Template</h3>
+      <button type="button" class="modal-close" id="close-template-editor">Close</button>
+    </div>
+    <form method="post" id="template-editor-form">
+      <input type="hidden" name="action" value="update_template" />
+      <input type="hidden" name="template_key" id="template-editor-key" />
+      <label>Template type
+        <input id="template-editor-key-display" readonly />
+      </label>
+      <label>Subject
+        <input name="template_subject" id="template-editor-subject" required />
+      </label>
+      <label>Body
+        <textarea name="template_body" id="template-editor-body" rows="10" required></textarea>
+      </label>
+      <div class="action-row">
+        <button type="submit">Save Template</button>
+        <button type="button" id="cancel-template-editor">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<form method="post" class="card">
+  <h3>Draft Queue</h3>
+  <p class="muted">After you send from Mail, select those drafts and click <strong>Mark Selected Sent</strong>. This will keep the matching grid boxes checked and remove drafts from this queue.</p>
+  <div class="action-row">
+    <button type="submit" name="action" value="open_selected">Open Selected in Mail</button>
+    <button type="submit" name="action" value="mark_sent">Mark Selected Sent</button>
+    <button type="submit" name="action" value="cancel">Cancel Selected</button>
+    <button type="submit" name="action" value="delete_selected">Delete Selected</button>
+  </div>
+  <table>
+    <thead>
+      <tr><th>Select</th><th>Created</th><th>Type</th><th>To</th><th>Subject</th><th>Status</th><th>Edit</th></tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td><input type="checkbox" name="selected_ids" value="{{ item.id }}" /></td>
+        <td>{{ item.created_at }}</td>
+        <td>{{ item.email_type }}</td>
+        <td>{{ item.to_email }}</td>
+        <td><strong>{{ item.subject }}</strong><br /><small>{{ item.body_text }}</small></td>
+        <td>{{ item.status }}</td>
+        <td><a href="{{ url_for('staff_outbox', edit_id=item.id, intake_id=intake_context) if intake_context else url_for('staff_outbox', edit_id=item.id) }}">Edit</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">No outbox drafts.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</form>
+
+<section class="card">
+  <h3>Sent Emails</h3>
+  <table>
+    <thead>
+      <tr><th>Sent At</th><th>Type</th><th>To</th><th>Intake</th><th>Subject</th></tr>
+    </thead>
+    <tbody>
+      {% for item in sent_items %}
+      <tr>
+        <td>{{ item.marked_sent_at or item.created_at }}</td>
+        <td>{{ item.email_type }}</td>
+        <td>{{ item.to_email }}</td>
+        <td>{{ item.related_intake_id or '-' }}</td>
+        <td>{{ item.subject }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">No sent emails tracked yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if mailto_urls %}
+<script>
+  const urls = {{ mailto_urls | tojson }};
+  if (urls.length === 1) {
+    window.location.href = urls[0];
+  } else {
+    // Fallback for multiple drafts: navigate first, then attempt opening the rest.
+    window.location.href = urls[0];
+    for (const url of urls.slice(1)) {
+      window.open(url, "_blank");
+    }
+  }
+</script>
+{% endif %}
+<script>
+  document.querySelectorAll("button[name='action'][value='board_grid_send_all']").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const hidden = document.getElementById("board-email-type");
+      if (!hidden) return;
+      hidden.value = btn.getAttribute("data-board-email-type") || "";
+    });
+  });
+
+  {% if not is_board_user %}
+  const templateMap = {{ templates | tojson }};
+  const templateBackdrop = document.getElementById("template-editor-backdrop");
+  const templateButtons = document.querySelectorAll(".open-template-editor");
+  const closeTemplateEditor = document.getElementById("close-template-editor");
+  const cancelTemplateEditor = document.getElementById("cancel-template-editor");
+  const templateKey = document.getElementById("template-editor-key");
+  const templateKeyDisplay = document.getElementById("template-editor-key-display");
+  const templateSubject = document.getElementById("template-editor-subject");
+  const templateBody = document.getElementById("template-editor-body");
+
+  function openTemplateEditor(button) {
+    const key = button.dataset.templateKey || "";
+    const tpl = templateMap[key] || {};
+    templateKey.value = key;
+    templateKeyDisplay.value = key;
+    templateSubject.value = tpl.subject || "";
+    templateBody.value = tpl.body || "";
+    templateBackdrop.classList.add("modal-open");
+  }
+
+  function closeTemplateModal() {
+    templateBackdrop.classList.remove("modal-open");
+  }
+
+  templateButtons.forEach((button) => {
+    button.addEventListener("click", () => openTemplateEditor(button));
+  });
+
+  if (closeTemplateEditor) closeTemplateEditor.addEventListener("click", closeTemplateModal);
+  if (cancelTemplateEditor) cancelTemplateEditor.addEventListener("click", closeTemplateModal);
+  if (templateBackdrop) {
+    templateBackdrop.addEventListener("click", (event) => {
+      if (event.target === templateBackdrop) closeTemplateModal();
+    });
+  }
+  {% endif %}
+</script>
+{% endblock %}

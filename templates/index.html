@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<section>
+  <h2>Welcome</h2>
+  <p>Complete the client screener to generate a staff-only clinician match recommendation.</p>
+</section>
+
+<section>
+  <h2>Staff Workflow</h2>
+  <ol>
+    <li>Complete clinician screener once (persisted in <strong>ClinicianProfiles</strong>).</li>
+    <li>Run client intake screener per new intake (transient in memory only).</li>
+    <li>System computes ranked top matches and saves a <strong>MatchRecord</strong> in New Client Matches.</li>
+    <li>Staff can review the recommendation, rerun it while the temporary session is still active, then finalize assignment or route to triage.</li>
+  </ol>
+  <p>This recommendation engine supports decisions and does not claim clinical certainty.</p>
+</section>
+{% endblock %}

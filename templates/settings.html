@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Settings</h2>
+<section class="card">
+  <h3>Admin Settings</h3>
+  <div class="settings-links-grid">
+    <p><a href="{{ url_for('staff_change_password') }}">Change passwords</a></p>
+    <p><a href="{{ url_for('staff_locations') }}">Locations and offices</a></p>
+    <p><a href="{{ url_for('settings_office_hours') }}">Office hours</a></p>
+    <p><a href="{{ url_for('staff_settings_scheduling') }}">Scheduling guardrails</a></p>
+    <p><a href="{{ url_for('staff_scheduler') }}">Scheduler wizard</a></p>
+    <p><a href="{{ url_for('staff_room_schedulers') }}">Board of Directors</a></p>
+    <p><a href="{{ url_for('questionnaires') }}">Question sets</a></p>
+    <p><a href="{{ url_for('clinicians') }}">Clinicians</a></p>
+    <p><a href="{{ url_for('clinician_new') }}">Clinician Screener</a></p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,6 @@
+.venv/
+.pycache/
+*.pyc
+.DS_Store
+notifications.log
+alliance_matching.db

@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Scheduler Wizard</h2>
+<p class="muted">This page is for submitting your schedule preferences, your PTO request, and for requesting a schedule change with fellow clinicians and interns.</p>
+<form method="get" class="card">
+  <p><strong>Step 1:</strong> Choose the month you would like to schedule</p>
+  <div class="likert-inline-row">
+    {% for option in month_options %}
+    <label class="choice-row">
+      <input type="checkbox" data-single="month_option" name="month_option" value="{{ option.value }}" {% if option.checked %}checked{% endif %} />
+      <span>{{ option.label }}</span>
+    </label>
+    {% endfor %}
+  </div>
+  <label>Clinician
+    <select name="selected_clinician_id" {% if not clinicians %}disabled{% endif %}>
+      {% if not clinicians %}
+      <option value="">No clinicians found</option>
+      {% else %}
+      {% for clinician in clinicians %}
+      <option value="{{ clinician.clinician_id }}" {% if clinician.clinician_id == selected_clinician_id %}selected{% endif %}>
+        {{ clinician.name }} ({{ clinician.role }}){% if not clinician.is_active %} - inactive{% endif %}
+      </option>
+      {% endfor %}
+      {% endif %}
+    </select>
+  </label>
+  {% if not clinicians %}
+  <p class="muted">Add a clinician first, then return here to set preferred days and times for the selected month.</p>
+  {% endif %}
+  <button type="submit">Load</button>
+</form>
+
+{% if selected_clinician_id and selected_step1_pref %}
+<form method="post" class="card">
+  <input type="hidden" name="action" value="save_step1_preferences" />
+  <input type="hidden" name="month" value="{{ month }}" />
+  <input type="hidden" name="clinician_id" value="{{ selected_clinician_id }}" />
+  <h3>Step 1: Preferred Days/Times for {{ clinician_map.get(selected_clinician_id).name if clinician_map.get(selected_clinician_id) else selected_clinician_id }} ({{ month }})</h3>
+  <p class="muted">Capture this clinician's preferred days and times for the selected month.</p>
+  <fieldset>
+    <legend>Preferred days</legend>
+    {% for day in weekday_names %}
+    <label class="choice-row">
+      <input type="checkbox" name="preferred_days" value="{{ day }}" {% if day in selected_step1_pref.preferred_days %}checked{% endif %} />
+      <span>{{ day }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+  <fieldset>
+    <legend>Preferred time blocks</legend>
+    <p class="muted">Use these checkboxes for office sharing requests. Select all windows that work.</p>
+    {% for block in time_blocks %}
+    <label class="choice-row">
+      <input type="checkbox" name="preferred_time_blocks" value="{{ block }}" {% if block in selected_step1_pref.preferred_time_blocks %}checked{% endif %} />
+      <span>{{ block }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+  <fieldset>
+    <legend>Requested in-office location and hours</legend>
+    <label>Requested location
+      <select name="in_office_location_id">
+        <option value="">No location selected</option>
+        {% for location in locations %}
+        <option value="{{ location.id }}" {% if selected_step1_pref.in_office_location_id == location.id %}selected{% endif %}>{{ location.nickname }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <p class="muted">Select exact day/time slots for this month. Auto-populate uses these first.</p>
+    <div class="calendar-grid-wrap">
+      <table class="office-block-calendar availability-calendar">
+        <thead>
+          <tr>
+            <th class="sticky-head time-col">Time</th>
+            {% for day in in_office_calendar.day_columns %}
+            <th class="sticky-head">{{ day.label }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for hour in in_office_calendar.time_rows %}
+          <tr>
+            <td class="time-col">{{ "%02d:00"|format(hour) }}</td>
+            {% for day in in_office_calendar.day_columns %}
+            {% set key = day.day_idx|string ~ "|" ~ hour|string %}
+            {% if in_office_calendar.open_lookup.get(key) %}
+            <td>
+              <input
+                type="checkbox"
+                name="in_office_slots"
+                value="{{ key }}"
+                {% if slot_selected(selected_step1_pref.in_office_availability_json, day.day_idx, hour) %}checked{% endif %}
+              />
+            </td>
+            {% else %}
+            <td class="status-closed"></td>
+            {% endif %}
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </fieldset>
+  <button type="submit">Save Step 1 Preferences</button>
+</form>
+{% endif %}
+
+<section class="card">
+  <h3>Schedule Deadline</h3>
+  <p><strong>Preference deadline:</strong> {{ preference_deadline_local.strftime('%m/%d/%y %I:%M %p').replace(' 0', ' ') }} local</p>
+  <p><strong>Swap deadline:</strong> {{ swap_deadline_local.strftime('%m/%d/%y %I:%M %p').replace(' 0', ' ') }} local</p>
+  <p class="muted">Submit in office schedule preferences and schedule swap requests before the above deadlines.</p>
+</section>
+
+<form method="post" class="card">
+  <input type="hidden" name="month" value="{{ month }}" />
+  <div class="action-row">
+    <button name="action" value="dry_run">Run Scheduler (Dry Run)</button>
+    <button name="action" value="auto_populate_month">Auto-Populate Clinician Month</button>
+    <button name="action" value="queue_emails">Queue Schedule Emails</button>
+  </div>
+  <p class="muted">Board/Staff flexibility: use Office Scheduler for manual nonprofit events. Use Auto-Populate for clinician monthly office hours.</p>
+</form>
+
+<section class="card">
+  <h3>My Schedule</h3>
+  <p>Preferences locked: {{ prefs_locked_display }}</p>
+  <p>Published at: {{ published_display }}</p>
+</section>
+
+<section class="card">
+  <h3>Swap Request</h3>
+  <p class="muted">Logged-in clinicians should complete swap requests from the My Schedule page.</p>
+  <table>
+    <thead>
+      <tr><th>Clinician</th><th>Submitted</th><th>Late</th><th>Target Hours/Wk</th><th>Requested Location</th><th>Requested Office Hours</th></tr>
+    </thead>
+    <tbody>
+      {% for clinician in clinicians %}
+      {% set pref = preferences.get(clinician.clinician_id) %}
+      {% set late_risk = (not pref) or pref.is_late %}
+      <tr>
+        <td>
+          {{ clinician.name }}
+          {% if late_risk %}
+          <span class="warning-badge">Late submission risk</span>
+          {% endif %}
+        </td>
+        <td>{{ submitted_display.get(clinician.clinician_id, '-') if pref else '-' }}</td>
+        <td>{{ 'Yes' if pref and pref.is_late else 'No' }}</td>
+        <td>{{ pref.target_hours_per_week if pref and pref.target_hours_per_week else clinician.required_hours_per_week }}</td>
+        <td>
+          {% if pref and pref.in_office_location_id and location_map.get(pref.in_office_location_id) %}
+          {{ location_map.get(pref.in_office_location_id).nickname }}
+          {% else %}
+          -
+          {% endif %}
+        </td>
+        <td>{{ count_requested_slots(pref) if pref else 0 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if report and report.summary %}
+<section class="card">
+  <h3>Run Report</h3>
+  <p>Planned blocks: {{ report.summary.planned_blocks }}</p>
+  <table>
+    <thead>
+      <tr><th>Clinician</th><th>Hours Assigned</th><th>Prime Hours</th><th>Late</th></tr>
+    </thead>
+    <tbody>
+      {% for row in report.summary.per_clinician %}
+      <tr>
+        <td>{{ row.clinician_name }}</td>
+        <td>{{ row.hours_assigned }}</td>
+        <td>{{ row.prime_hours_assigned }}</td>
+        <td>{{ 'Yes' if row.is_late else 'No' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <h4>Deficits</h4>
+  <table>
+    <thead>
+      <tr><th>Clinician</th><th>Week</th><th>Required</th><th>Assigned</th><th>Deficit</th><th>Reason</th></tr>
+    </thead>
+    <tbody>
+      {% for d in report.summary.deficits %}
+      <tr>
+        <td>{{ d.clinician_name }}</td>
+        <td>{{ d.week_start }}</td>
+        <td>{{ d.required }}</td>
+        <td>{{ d.assigned }}</td>
+        <td>{{ d.deficit }}</td>
+        <td>{{ d.reason }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6">No deficits.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<section class="card">
+  <h3>PTO Requests</h3>
+  <p class="muted">Approve or deny PTO requests here so approved time blocks are reserved before schedule publication.</p>
+  <table>
+    <thead>
+      <tr><th>Created</th><th>Clinician</th><th>Start</th><th>End</th><th>Status</th><th>Reason</th><th>Review</th></tr>
+    </thead>
+    <tbody>
+      {% for req in pto_requests %}
+      <tr>
+        <td>{{ req.created_display or '-' }}</td>
+        <td>{{ clinician_map.get(req.clinician_id).name if clinician_map.get(req.clinician_id) else req.clinician_id }}</td>
+        <td>{{ req.start_display or '-' }}</td>
+        <td>{{ req.end_display or '-' }}</td>
+        <td>{{ req.status }}</td>
+        <td>{{ req.reason or '-' }}</td>
+        <td>
+          {% if req.status == 'requested' %}
+          <form method="post" class="inline-form gap-row">
+            <input type="hidden" name="month" value="{{ month }}" />
+            <input type="hidden" name="request_id" value="{{ req.request_id }}" />
+            <input name="review_note" placeholder="optional note" />
+            <button type="submit" name="action" value="approve_pto">Approve</button>
+            <button type="submit" name="action" value="deny_pto">Deny</button>
+          </form>
+          {% else %}
+          {{ req.reviewed_by or '-' }}<br /><small>{{ req.reviewed_display or '' }}</small>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">No PTO requests.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+<script>
+  document.addEventListener("change", function (event) {
+    const target = event.target;
+    if (!target.matches("input[type='checkbox'][data-single='month_option']")) {
+      return;
+    }
+    if (!target.checked) {
+      return;
+    }
+    const group = document.querySelectorAll("input[type='checkbox'][data-single='month_option']");
+    group.forEach((input) => {
+      if (input !== target) {
+        input.checked = false;
+      }
+    });
+  });
+</script>
+{% endblock %}

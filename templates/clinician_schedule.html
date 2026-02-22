@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>My Schedule</h2>
+<p class="muted">This is your read-only published schedule, including auto-generated in-office blocks and approved PTO.</p>
+<form method="get" class="card">
+  <label>Month (YYYY-MM) <input name="month" value="{{ month }}" /></label>
+  <button type="submit">Load</button>
+</form>
+
+<section class="card">
+  <h3>Schedule Swap Request</h3>
+  <p class="muted">Swap deadline for {{ month }}: {{ swap_deadline_local.strftime('%m/%d/%y %I:%M %p').replace(' 0', ' ') }} local.</p>
+  {% if not swap_window_open %}
+  <p class="muted">Swap requests are closed for this month.</p>
+  {% endif %}
+  <div class="email-grid-wrap">
+  <table class="email-grid-table">
+    <thead>
+      <tr><th>Current Day</th><th>Current Hours</th><th>Request Day</th><th>Request Hours</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <form method="post">
+          <input type="hidden" name="month" value="{{ month }}" />
+          <input type="hidden" name="action" value="request_swap" />
+          <td><input type="date" name="current_day" {% if not swap_window_open %}disabled{% endif %}/></td>
+          <td>
+            <select name="current_hour" {% if not swap_window_open %}disabled{% endif %}>
+              <option value="">Select hour</option>
+              {% for hour in hour_options %}
+              <option value="{{ hour.value }}">{{ hour.label }}</option>
+              {% endfor %}
+            </select>
+          </td>
+          <td><input type="date" name="request_day" {% if not swap_window_open %}disabled{% endif %}/></td>
+          <td>
+            <select name="request_hour" {% if not swap_window_open %}disabled{% endif %}>
+              <option value="">Select hour</option>
+              {% for hour in hour_options %}
+              <option value="{{ hour.value }}">{{ hour.label }}</option>
+              {% endfor %}
+            </select>
+          </td>
+          <td>
+            <input name="swap_note" placeholder="optional note" {% if not swap_window_open %}disabled{% endif %}/>
+            <button type="submit" {% if not swap_window_open %}disabled{% endif %}>Submit Request</button>
+          </td>
+        </form>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="card">
+  <h3>Other Clinician Swap Requests</h3>
+  <div class="email-grid-wrap">
+  <table class="email-grid-table">
+    <thead>
+      <tr><th>Current Day</th><th>Current Hours</th><th>Request Day</th><th>Request Hours</th><th>Clinician</th><th>Agree</th></tr>
+    </thead>
+    <tbody>
+      {% for req in incoming_swaps %}
+      <tr>
+        <td>{{ req.current_day_display }}</td>
+        <td>{{ req.current_hour_display }}</td>
+        <td>{{ req.request_day_display }}</td>
+        <td>{{ req.request_hour_display }}</td>
+        <td>{{ clinician_map.get(req.requester_clinician_id).name if clinician_map.get(req.requester_clinician_id) else req.requester_clinician_id }}</td>
+        <td>
+          {% if swap_window_open %}
+          <form method="post" class="inline-form gap-row">
+            <input type="hidden" name="month" value="{{ month }}" />
+            <input type="hidden" name="action" value="accept_swap" />
+            <input type="hidden" name="request_id" value="{{ req.request_id }}" />
+            <button type="submit">Agree</button>
+          </form>
+          {% else %}
+          -
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6">No incoming swap requests for this month.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="card">
+  <h3>{{ clinician.name }} | {{ month }}</h3>
+  <table>
+    <thead>
+      <tr><th>Start</th><th>End</th><th>Type</th><th>Location</th><th>Office</th><th>Source</th></tr>
+    </thead>
+    <tbody>
+      {% for event in events %}
+      <tr>
+        <td>{{ event.start_display or event.start_at_local }}</td>
+        <td>{{ event.end_display or event.end_at_local }}</td>
+        <td>{{ event.event_type }}</td>
+        <td>{{ event.location_name }}</td>
+        <td>{{ event.office_name or '-' }}</td>
+        <td>{{ event.source or '-' }}{% if event.locked %} (locked){% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6">No events in this month.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

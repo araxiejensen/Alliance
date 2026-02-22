@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/index.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "api/index.py"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/preferences-lock",
+      "schedule": "5 * * * *"
+    },
+    {
+      "path": "/api/cron/monthly-scheduler",
+      "schedule": "0 14 20 * *"
+    },
+    {
+      "path": "/api/cron/pto-accrual",
+      "schedule": "5 14 * * *"
+    },
+    {
+      "path": "/api/cron/prime-hours",
+      "schedule": "0 14 15 * *"
+    }
+  ]
+}

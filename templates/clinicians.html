@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Clinicians</h2>
+<p class="muted">Manage clinician IDs, contact details, active status, and quick schedule access from this page.</p>
+<p><a href="{{ url_for('clinician_new') }}">Add clinician</a></p>
+<div class="email-grid-wrap">
+  <table class="email-grid-table clinician-manage-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>ID</th>
+        <th>Email</th>
+        <th>Telephone</th>
+        <th>Number of clients</th>
+        <th>Schedule</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in active_clinicians %}
+      <tr>
+        <td>{{ c.name }}</td>
+        <td>{{ c.clinician_id }}</td>
+        <td>{{ c.clinician_email or '-' }}</td>
+        <td>{{ c.clinician_phone or '-' }}</td>
+        <td>{{ client_counts.get(c.clinician_id, 0) }}</td>
+        <td><a href="{{ url_for('admin_clinician_schedule', clinician_id=c.clinician_id) }}">Open schedule</a></td>
+        <td>
+          <form method="post" action="{{ url_for('clinician_remove', clinician_id=c.clinician_id) }}" class="inline-form">
+            <button type="submit">Archive</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">No active clinician profiles.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<details class="card">
+  <summary>Archived Clinicians ({{ archived_clinicians|length }})</summary>
+  <div class="email-grid-wrap">
+    <table class="email-grid-table clinician-manage-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>ID</th>
+          <th>Email</th>
+          <th>Telephone</th>
+          <th>Number of clients</th>
+          <th>Schedule</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in archived_clinicians %}
+        <tr>
+          <td>{{ c.name }}</td>
+          <td>{{ c.clinician_id }}</td>
+          <td>{{ c.clinician_email or '-' }}</td>
+          <td>{{ c.clinician_phone or '-' }}</td>
+          <td>{{ client_counts.get(c.clinician_id, 0) }}</td>
+          <td><a href="{{ url_for('admin_clinician_schedule', clinician_id=c.clinician_id) }}">Open schedule</a></td>
+          <td>
+            <form method="post" action="{{ url_for('clinician_restore', clinician_id=c.clinician_id) }}" class="inline-form">
+              <button type="submit">Restore</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">No archived clinicians.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
+{% endblock %}

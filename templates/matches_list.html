@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>New Client Matches</h2>
+<p class="muted">Use this list to find new intakes, then open <strong>view details</strong> to finalize assignment, rerun matching, route triage, or close the case.</p>
+<form method="get" class="card">
+  <fieldset>
+    <legend>Status filter</legend>
+    {% for status in status_options %}
+    <label class="choice-row">
+      <input type="checkbox" name="status" value="{{ status }}" {% if status in selected_statuses %}checked{% endif %} />
+      <span>{{ status | labelize }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>State filter</legend>
+    {% if state_options %}
+      {% for state in state_options %}
+      <label class="choice-row">
+        <input type="checkbox" name="state" value="{{ state }}" {% if state in selected_states %}checked{% endif %} />
+        <span>{{ state }}</span>
+      </label>
+      {% endfor %}
+    {% else %}
+      <p class="muted">No states available yet.</p>
+    {% endif %}
+  </fieldset>
+
+  <div class="action-row">
+    <button type="submit">Apply Filters</button>
+    <a class="button-link" href="{{ url_for('matches_list') }}">Clear Filters</a>
+  </div>
+</form>
+<table>
+  <thead>
+    <tr>
+      <th>Intake ID</th><th>Created At</th><th>State</th><th>Modality</th><th>Format</th><th>Urgency</th><th>Acuity</th><th>Concerns</th><th>Top Match</th><th>Status</th><th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for m in matches %}
+    <tr>
+      <td>{{ m.intake_id }}</td>
+      <td>{{ m.created_at }}</td>
+      <td>{{ m.client_state }}</td>
+      <td>{{ m.modality }}</td>
+      <td>{{ m.format }}</td>
+      <td>{{ m.urgency }}</td>
+      <td>{{ m.acuity_band }}</td>
+      <td>{{ m.concerns }}</td>
+      <td>
+        {% if m.top_match %}
+          {{ m.top_match.name }} ({{ m.top_match.total_score }})
+        {% else %}
+          -
+        {% endif %}
+      </td>
+      <td>{{ m.status }}</td>
+      <td><a href="{{ url_for('match_detail', intake_id=m.intake_id) }}">view details</a></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="11">No matches yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

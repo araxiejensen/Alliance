@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Help Center</h2>
+<p class="muted">Search any keyword (example: match, scheduler, PTO, outbox, triage, office) to quickly find instructions.</p>
+
+<section class="card">
+  <label>Search Help
+    <input id="help-search" placeholder="Type to filter help topics..." />
+  </label>
+</section>
+
+<section id="help-topics">
+  <article class="card help-topic" data-help="new client matches actions view details rerun assign route triage close">
+    <h3>New Client Matches</h3>
+    <p><strong>What to do:</strong> Open <strong>view details</strong> and choose one action.</p>
+    <ul>
+      <li><strong>Rerun Match:</strong> Re-score while transient screener data is still active.</li>
+      <li><strong>Finalize Assignment:</strong> Pick clinician and complete assignment.</li>
+      <li><strong>Route to Triage:</strong> Move high-risk or unmatched cases to triage.</li>
+      <li><strong>Close:</strong> End workflow for that intake.</li>
+    </ul>
+  </article>
+
+  <article class="card help-topic" data-help="client screener schedule matching concerns safety preferences identity goals">
+    <h3>Client Screener</h3>
+    <p><strong>What to do:</strong> Complete each section once so staff can generate a ranked fit list without storing raw responses long-term.</p>
+    <ul>
+      <li><strong>Schedule matching:</strong> Availability and logistics filters.</li>
+      <li><strong>Your Concerns:</strong> Top presenting issues for clinical fit.</li>
+      <li><strong>Safety:</strong> Triage routing and risk-competence checks.</li>
+      <li><strong>Your Preferences:</strong> Alliance style fit.</li>
+      <li><strong>Identity:</strong> Optional comfort preferences.</li>
+      <li><strong>Goals:</strong> Early-session targets and hidden mismatch variables.</li>
+    </ul>
+  </article>
+
+  <article class="card help-topic" data-help="clinician screener hard filters clinical fit alliance style required hours start date">
+    <h3>Clinician Screener</h3>
+    <p><strong>What to do:</strong> Keep this profile current because matching and auto-scheduling both depend on these values.</p>
+    <ul>
+      <li><strong>Identity & Role:</strong> Compliance and staffing attributes.</li>
+      <li><strong>Hard Filters:</strong> Legal and operational constraints.</li>
+      <li><strong>Clinical Fit:</strong> Competence and focus taxonomy.</li>
+      <li><strong>Alliance Style:</strong> 1-5 style defaults for fit scoring.</li>
+    </ul>
+  </article>
+
+  <article class="card help-topic" data-help="scheduler preferences deadline dry run auto publish queue emails fairness late submissions swap deadline step 1 preferred days times">
+    <h3>Staff Scheduler Wizard</h3>
+    <p><strong>What to do:</strong> In Step 1, select month + clinician and save preferred days/time slots, then run dry run or auto-populate.</p>
+    <ul>
+      <li><strong>Step 1:</strong> Save month-specific preferred days, time blocks, and exact in-office hourly slots.</li>
+      <li><strong>Preference Deadline:</strong> Preferences lock automatically at configured date/time.</li>
+      <li><strong>Swap Deadline:</strong> Swap requests are accepted only until configured date/time.</li>
+      <li><strong>Dry Run:</strong> Preview schedule and deficits without publishing.</li>
+      <li><strong>Auto-Populate Clinician Month:</strong> Publishes clinician in-office blocks from saved preferences.</li>
+      <li><strong>Queue Schedule Emails:</strong> Creates drafts for manual sending.</li>
+    </ul>
+  </article>
+
+  <article class="card help-topic" data-help="pto balance request approve deny waiting period accrual ledger daily 18.46 day 91">
+    <h3>PTO Workflow</h3>
+    <p><strong>What to do:</strong> Clinicians request PTO; staff approves/denies from Scheduler page.</p>
+    <ul>
+      <li><strong>Eligibility:</strong> PTO accrual starts after waiting period (day 91 with 90-day wait).</li>
+      <li><strong>Accrual:</strong> Daily accrual is 18.46 minutes/day with current settings.</li>
+      <li><strong>Balance:</strong> Computed from accrual and usage ledger entries.</li>
+      <li><strong>Approval:</strong> Creates locked PTO blocking event + usage ledger entry.</li>
+    </ul>
+  </article>
+
+  <article class="card help-topic" data-help="office scheduler rooms conflicts auto assign lock override board of directors">
+    <h3>Office Scheduler</h3>
+    <p><strong>What to do:</strong> Use this for room-level scheduling, conflict monitoring, and office assignment maintenance.</p>
+    <ul>
+      <li><strong>Chart Filters:</strong> Location/week/office checkboxes are inline for faster filtering.</li>
+      <li><strong>Board Flex Scheduling:</strong> Board members can create manual nonprofit events without clinician auto-population rules.</li>
+      <li><strong>Auto-Assign Rooms:</strong> Assigns unassigned in-person events without double-booking.</li>
+      <li><strong>Conflict Guardrail:</strong> Room conflicts are blocked with buffer-time checks.</li>
+      <li><strong>Out-of-Office Warning:</strong> Requires explicit override when scheduling outside in-office blocks.</li>
+      <li><strong>People Picker:</strong> You can assign Clinicians or Board Members to events.</li>
+    </ul>
+  </article>
+
+  <article class="card help-topic" data-help="email drafts open selected mark sent cancel delete templates board of directors modal">
+    <h3>Email Page</h3>
+    <p><strong>What to do:</strong> Select rows in a grid, open drafts in Mail, then mark sent to lock that email type as completed.</p>
+    <ul>
+      <li><strong>Client Email Grid:</strong> Send client template drafts from grid checkboxes.</li>
+      <li><strong>Board of Directors Grid:</strong> Same workflow for board member emails.</li>
+      <li><strong>Templates:</strong> Click <strong>Edit</strong> to open larger modal editor, then Save.</li>
+      <li><strong>Draft Queue:</strong> Use <strong>Mark Selected Sent</strong> after sending from Mail.</li>
+    </ul>
+  </article>
+
+  <article class="card help-topic" data-help="cron vercel monthly scheduler pto accrual prime hours secret lock idempotent">
+    <h3>Cron Jobs (Vercel)</h3>
+    <p><strong>What to do:</strong> Keep `CRON_SECRET` configured so scheduled jobs can run safely.</p>
+    <ul>
+      <li><strong>/api/cron/monthly-scheduler:</strong> Locks and publishes next-month schedule.</li>
+      <li><strong>/api/cron/pto-accrual:</strong> Runs daily PTO accrual for eligible clinicians.</li>
+      <li><strong>/api/cron/prime-hours:</strong> Runs on the 15th and calculates next-month prime hours from 2-year seasonal data.</li>
+      <li><strong>Safety:</strong> Job locks + idempotency prevent duplicate writes.</li>
+    </ul>
+  </article>
+</section>
+
+<script>
+  const input = document.getElementById("help-search");
+  const topics = Array.from(document.querySelectorAll(".help-topic"));
+  input.addEventListener("input", () => {
+    const q = input.value.trim().toLowerCase();
+    topics.forEach((topic) => {
+      const haystack = (topic.innerText + " " + (topic.getAttribute("data-help") || "")).toLowerCase();
+      topic.style.display = !q || haystack.includes(q) ? "" : "none";
+    });
+  });
+</script>
+{% endblock %}

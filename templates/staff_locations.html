@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Locations</h2>
+
+<form method="post" class="card">
+  <input type="hidden" name="action" value="create" />
+  <h3>Add Location</h3>
+  <div class="two-col">
+    <label>Nickname <input name="nickname" required /></label>
+    <label>Address 1 <input name="address1" required /></label>
+    <label>Address 2 <input name="address2" /></label>
+    <label>City <input name="city" /></label>
+    <label>State <input name="state" /></label>
+    <label>Zip <input name="zip" /></label>
+    <label>Number of offices <input type="number" name="office_count" min="0" value="1" /></label>
+  </div>
+  <button type="submit">Add Location</button>
+</form>
+
+<section class="card">
+  <h3>Current Locations</h3>
+  {% for location in active_locations %}
+  <article class="card">
+    <div class="action-row" style="justify-content: space-between; align-items: flex-start;">
+      <div>
+        <strong>{{ location.nickname }}</strong><br />
+        {{ location.address1 or '' }}<br />
+        {% if location.address2 %}{{ location.address2 }}<br />{% endif %}
+        {{ location.city or '' }}, {{ location.state or '' }} {{ location.zip or '' }}
+      </div>
+      <div>
+        <form method="post" class="inline-form">
+          <input type="hidden" name="action" value="archive" />
+          <input type="hidden" name="location_id" value="{{ location.id }}" />
+          <button type="submit">Archive</button>
+        </form>
+      </div>
+    </div>
+  </article>
+  {% else %}
+  <p>No active locations yet.</p>
+  {% endfor %}
+</section>
+
+<details class="card" open>
+  <summary>Archived Locations ({{ archived_locations|length }})</summary>
+  {% for location in archived_locations %}
+  <article class="card">
+    <div class="action-row" style="justify-content: space-between; align-items: flex-start;">
+      <div>
+        <strong>{{ location.nickname }}</strong> <span class="muted">(Archived)</span><br />
+        {{ location.address1 or '' }}<br />
+        {% if location.address2 %}{{ location.address2 }}<br />{% endif %}
+        {{ location.city or '' }}, {{ location.state or '' }} {{ location.zip or '' }}
+      </div>
+      <div>
+        <form method="post" class="inline-form">
+          <input type="hidden" name="action" value="delete_archived" />
+          <input type="hidden" name="location_id" value="{{ location.id }}" />
+          <button type="submit">Delete</button>
+        </form>
+      </div>
+    </div>
+  </article>
+  {% else %}
+  <p>No archived locations.</p>
+  {% endfor %}
+</details>
+{% endblock %}

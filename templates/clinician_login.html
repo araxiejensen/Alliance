@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Clinician Login</h2>
+<form method="post" class="card">
+  <label>Clinician
+    <select name="clinician_id" required>
+      <option value="">Select your name</option>
+      {% for clinician in clinicians %}
+      <option value="{{ clinician.clinician_id }}">{{ clinician.name }} ({{ clinician.clinician_id }})</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Password
+    <input id="clinician-password" type="password" name="clinician_password" autocomplete="current-password" />
+  </label>
+  <label class="choice-row"><input id="clinician-password-toggle" type="checkbox" /> <span>Show password</span></label>
+  <button type="submit">Continue</button>
+</form>
+<script>
+  (function () {
+    const input = document.getElementById("clinician-password");
+    const toggle = document.getElementById("clinician-password-toggle");
+    if (!input || !toggle) return;
+    toggle.addEventListener("change", () => {
+      input.type = toggle.checked ? "text" : "password";
+    });
+  })();
+</script>
+{% endblock %}

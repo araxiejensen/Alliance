@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Office Hours</h2>
+<form method="get" class="card">
+  <label>Location
+    <select name="location_id">
+      {% for location in locations %}
+      <option value="{{ location.id }}" {% if location.id == selected_location_id %}selected{% endif %}>{{ location.nickname }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">Load</button>
+</form>
+
+{% if selected_location %}
+<form method="post" class="card">
+  <input type="hidden" name="location_id" value="{{ selected_location.id }}" />
+  <p>Select each open hour block for each day.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Hour</th>
+        {% for i in range(0, 7) %}
+        <th>{{ weekday_names[i] }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for hour in hour_options %}
+      <tr>
+        <td>{{ "%02d:00"|format(hour) }} - {{ "%02d:00"|format((hour + 1) % 24) }}</td>
+        {% for i in range(0, 7) %}
+        <td>
+          <label class="choice-row">
+            <input
+              type="checkbox"
+              name="slot_{{ i }}_{{ hour }}"
+              {% if hour in day_open_hours.get(i|string, []) %}checked{% endif %}
+            />
+            <span>open</span>
+          </label>
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <button type="submit">Save Hours</button>
+</form>
+{% endif %}
+{% endblock %}

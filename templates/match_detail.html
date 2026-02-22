@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Match Record: {{ row.intake_id }}</h2>
+<p><strong>Status:</strong> {{ row.assignment_status }} | <strong>Notification:</strong> {{ row.notification_status }}</p>
+
+<section class="card">
+  <h3>Stored Minimal Client Metadata (No Raw Answers)</h3>
+  <pre>{{ metadata | tojson(indent=2) }}</pre>
+</section>
+
+<section class="card">
+  <h3>Ranked Matches</h3>
+  <p>{{ scoring_text }}</p>
+  {% if ranked %}
+    {% for r in ranked %}
+      <article class="ranked">
+        <h4>{{ loop.index }}. {{ r.name }} ({{ r.role }})</h4>
+        <p>
+          Total: {{ r.total_score }} |
+          Clinical: {{ r.clinical_fit }} |
+          Alliance: {{ r.alliance_fit }} |
+          HiddenMismatch: {{ r.hidden_mismatch_fit }} |
+          Identity: {{ r.identity_fit }}
+        </p>
+        <ul>
+          {% for reason in r.rationale_summary %}
+          <li>{{ reason }}</li>
+          {% endfor %}
+        </ul>
+      </article>
+    {% endfor %}
+  {% else %}
+    <p>No standard ranked matches (possibly routed to triage).</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h3>Actions</h3>
+  <form method="post" action="{{ url_for('rerun_match', intake_id=row.intake_id) }}">
+    <button type="submit">Rerun Match (active transient session only)</button>
+  </form>
+
+  <form method="post" action="{{ url_for('assign_match', intake_id=row.intake_id) }}">
+    <label>Finalize assignment / manual override clinician
+      <select name="final_assignment_clinician_id">
+        <option value="">Choose clinician</option>
+        {% for c in clinicians %}
+        <option value="{{ c.clinician_id }}">{{ c.name }} ({{ c.role }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Internal note (optional) <textarea name="internal_note"></textarea></label>
+    <label>Notification option
+      <select name="send_notification">
+        <option value="none">none</option>
+        <option value="clinician">email clinician</option>
+        <option value="client">email client</option>
+        <option value="both">both</option>
+      </select>
+    </label>
+    <button type="submit">Finalize Assignment</button>
+  </form>
+
+  <form method="post" action="{{ url_for('route_triage', intake_id=row.intake_id) }}">
+    <button type="submit">Route to Triage</button>
+  </form>
+
+  <form method="post" action="{{ url_for('close_match', intake_id=row.intake_id) }}">
+    <button type="submit">Close</button>
+  </form>
+</section>
+{% endblock %}

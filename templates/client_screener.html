@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Client Screener</h2>
+<p>To protect your privacy and because preferences change, answers are not stored long-term, only your clinician match is visible to our staff.</p>
+<form method="post" class="checkbox-columns-form client-screener-form">
+  <section class="card">
+    <h3>Schedule matching</h3>
+    <p class="muted">Tell us when and how you can meet so we only suggest clinicians who can realistically schedule with you.</p>
+    <label>Your name <input name="client_name" required /></label>
+    <label>Email <input type="email" name="client_email" required /></label>
+    <div>
+      <strong>Location</strong>
+      <div class="two-col">
+        <label>State <input name="client_state" required /></label>
+        <label>City <input name="client_city" required /></label>
+      </div>
+    </div>
+
+    <fieldset>
+      <legend>I prefer</legend>
+      <div class="likert-inline-row">
+        <label class="choice-row"><input type="checkbox" data-single="format_preference" name="format_preference" value="in-person" /> <span>in-person</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="format_preference" name="format_preference" value="telehealth" /> <span>telehealth</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="format_preference" name="format_preference" value="either" /> <span>either</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Availability blocks</legend>
+      <div class="likert-inline-row">
+        {% for b in blocks if b.startswith('weekday') %}
+        <label class="choice-row"><input type="checkbox" name="availability_blocks" value="{{ b }}" /> <span>{{ b | labelize }}</span></label>
+        {% endfor %}
+      </div>
+      <div class="likert-inline-row">
+        {% for b in blocks if b.startswith('saturday') %}
+        <label class="choice-row"><input type="checkbox" name="availability_blocks" value="{{ b }}" /> <span>{{ b | labelize }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Preferred language</legend>
+      {% if languages %}
+      <label>Language
+        <select name="language">
+          <option value="">select one</option>
+          {% for language in languages %}
+          <option value="{{ language }}">{{ language }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% else %}
+        <p class="muted">No clinician language options available yet. Staff must add clinician profiles first.</p>
+      {% endif %}
+    </fieldset>
+
+    <fieldset>
+      <legend>Modality requested</legend>
+      <div class="likert-inline-row">
+        <label class="choice-row"><input type="checkbox" data-single="modality_requested" name="modality_requested" value="individual" /> <span>individual</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="modality_requested" name="modality_requested" value="couples" /> <span>couples</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="modality_requested" name="modality_requested" value="family" /> <span>family</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="modality_requested" name="modality_requested" value="not sure" /> <span>not sure</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Payment preference</legend>
+      <div class="likert-inline-row">
+        <label class="choice-row"><input type="checkbox" data-single="payment_pref" name="payment_pref" value="insurance" /> <span>insurance</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="payment_pref" name="payment_pref" value="self-pay" /> <span>self-pay</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="payment_pref" name="payment_pref" value="sliding scale" /> <span>sliding scale</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="payment_pref" name="payment_pref" value="not sure" /> <span>not sure</span></label>
+      </div>
+    </fieldset>
+  </section>
+
+  <section class="card">
+    <h3>Your Concerns</h3>
+    <p class="muted">Choose the main issues you want help with so we can prioritize clinicians with matching clinical focus.</p>
+    <fieldset>
+      <legend>Pick up to 3</legend>
+      {% set split_idx = ((concerns|length) + 1) // 2 %}
+      <div class="likert-inline-row">
+        {% for c in concerns[:split_idx] %}
+        <label class="choice-row"><input type="checkbox" name="concerns" value="{{ c }}" /> <span>{{ c }}</span></label>
+        {% endfor %}
+      </div>
+      <div class="likert-inline-row">
+        {% for c in concerns[split_idx:] %}
+        <label class="choice-row"><input type="checkbox" name="concerns" value="{{ c }}" /> <span>{{ c }}</span></label>
+        {% endfor %}
+      </div>
+      <label>Other text <input name="concern_other" /></label>
+    </fieldset>
+  </section>
+
+  <section class="card">
+    <h3>Safety</h3>
+    <p class="muted">Answer these to make sure urgent needs are routed quickly and safely when needed.</p>
+    <fieldset>
+      <legend>Immediate danger or unable to stay safe today?</legend>
+      <label class="choice-row"><input type="checkbox" data-single="immediate_danger" name="immediate_danger" value="yes" /> <span>yes</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="immediate_danger" name="immediate_danger" value="no" /> <span>no</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Past 30 days thoughts of self-harm</legend>
+      <label class="choice-row"><input type="checkbox" data-single="self_harm" name="self_harm" value="no" /> <span>no</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="self_harm" name="self_harm" value="yes-passive" /> <span>yes-passive</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="self_harm" name="self_harm" value="yes-with plan" /> <span>yes-with plan</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Past 30 days violence or unsafe at home</legend>
+      <label class="choice-row"><input type="checkbox" data-single="unsafe_home" name="unsafe_home" value="no" /> <span>no</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="unsafe_home" name="unsafe_home" value="yes" /> <span>yes</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="unsafe_home" name="unsafe_home" value="prefer not" /> <span>prefer not</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Past 30 days psychosis-like experiences</legend>
+      <label class="choice-row"><input type="checkbox" data-single="psychosis_like" name="psychosis_like" value="no" /> <span>no</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="psychosis_like" name="psychosis_like" value="yes" /> <span>yes</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Past 30 days substance intoxication or withdrawal concerns</legend>
+      <label class="choice-row"><input type="checkbox" data-single="substance_concerns" name="substance_concerns" value="no" /> <span>no</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="substance_concerns" name="substance_concerns" value="yes" /> <span>yes</span></label>
+    </fieldset>
+  </section>
+
+  <section class="card">
+    <h3>Your Preferences</h3>
+    <p class="muted">Pick the therapy style that feels best so your first sessions are a better fit from the start.</p>
+    <fieldset>
+      <legend>Structure</legend>
+      <div class="choice-justify-row">
+        <label class="choice-row"><input type="checkbox" data-single="structure_pref" name="structure_pref" value="1" /> <span>1 = none</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="structure_pref" name="structure_pref" value="2" /> <span>2 = a little</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="structure_pref" name="structure_pref" value="3" /> <span>3 = half and half</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="structure_pref" name="structure_pref" value="4" /> <span>4 = I like it</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="structure_pref" name="structure_pref" value="5" /> <span>5 = I need it</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Directness</legend>
+      <div class="choice-justify-row">
+        <label class="choice-row"><input type="checkbox" data-single="directness_pref" name="directness_pref" value="1" /> <span>1 = none</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="directness_pref" name="directness_pref" value="2" /> <span>2 = a little</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="directness_pref" name="directness_pref" value="3" /> <span>3 = half and half</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="directness_pref" name="directness_pref" value="4" /> <span>4 = I like it</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="directness_pref" name="directness_pref" value="5" /> <span>5 = I need it</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Pace</legend>
+      <div class="choice-justify-row">
+        <label class="choice-row"><input type="checkbox" data-single="pace_pref" name="pace_pref" value="1" /> <span>1 = crawling</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="pace_pref" name="pace_pref" value="2" /> <span>2 = taking a few steps</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="pace_pref" name="pace_pref" value="3" /> <span>3 = walking</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="pace_pref" name="pace_pref" value="4" /> <span>4 = speed walking</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="pace_pref" name="pace_pref" value="5" /> <span>5 = Run! Spider!</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Emotion/somatic focus</legend>
+      <div class="choice-justify-row">
+        <label class="choice-row"><input type="checkbox" data-single="emotion_somatic_pref" name="emotion_somatic_pref" value="1" /> <span>1 = none</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="emotion_somatic_pref" name="emotion_somatic_pref" value="2" /> <span>2 = a little</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="emotion_somatic_pref" name="emotion_somatic_pref" value="3" /> <span>3 = half and half</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="emotion_somatic_pref" name="emotion_somatic_pref" value="4" /> <span>4 = I like it</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="emotion_somatic_pref" name="emotion_somatic_pref" value="5" /> <span>5 = I need it</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Homework preference</legend>
+      <div class="choice-justify-row">
+        <label class="choice-row"><input type="checkbox" data-single="homework_preference" name="homework_preference" value="no" /> <span>no</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="homework_preference" name="homework_preference" value="maybe" /> <span>maybe</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="homework_preference" name="homework_preference" value="yes" /> <span>yes</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Therapist talk ratio during session</legend>
+      <div class="choice-justify-row">
+        <label class="choice-row"><input type="checkbox" data-single="guidance_ratio_pref" name="guidance_ratio_pref" value="1" /> <span>1 = none</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="guidance_ratio_pref" name="guidance_ratio_pref" value="2" /> <span>2 = a little</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="guidance_ratio_pref" name="guidance_ratio_pref" value="3" /> <span>3 = half and half</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="guidance_ratio_pref" name="guidance_ratio_pref" value="4" /> <span>4 = I like it</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="guidance_ratio_pref" name="guidance_ratio_pref" value="5" /> <span>5 = I need it</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Faith/spirituality integration: importance</legend>
+      <div class="choice-justify-row">
+        <label class="choice-row"><input type="checkbox" data-single="spirituality_importance" name="spirituality_importance" value="important" /> <span>important</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="spirituality_importance" name="spirituality_importance" value="not important" /> <span>not important</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Faith/spirituality integration: conversation style</legend>
+      <div class="choice-justify-row">
+        <label class="choice-row"><input type="checkbox" data-single="spirituality_initiation" name="spirituality_initiation" value="let me bring it up" /> <span>let me bring it up</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="spirituality_initiation" name="spirituality_initiation" value="you can bring it up" /> <span>you can bring it up</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>I want more</legend>
+      <div class="choice-justify-row">
+        <label class="choice-row"><input type="checkbox" data-single="orientation_feel_preference" name="orientation_feel_preference" value="skills/tools" /> <span>skills/tools</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="orientation_feel_preference" name="orientation_feel_preference" value="insight/meaning" /> <span>insight/meaning</span></label>
+        <label class="choice-row"><input type="checkbox" data-single="orientation_feel_preference" name="orientation_feel_preference" value="balanced" /> <span>balanced</span></label>
+      </div>
+    </fieldset>
+  </section>
+
+  <section class="card">
+    <h3>Identity</h3>
+    <p class="muted">Only share identity preferences if they matter to you for comfort and therapeutic trust.</p>
+    <fieldset>
+      <legend>Experience needs</legend>
+      {% for t in experience_tags %}
+      <label class="choice-row"><input type="checkbox" name="experience_needs" value="{{ t }}" /> <span>{{ t }}</span></label>
+      {% endfor %}
+      <label>Ethnicity (optional)
+        <select name="ethnicity">
+          <option value="">select one</option>
+          <option>American Indian or Alaska Native</option>
+          <option>Asian</option>
+          <option>Black or African American</option>
+          <option>Hispanic or Latino</option>
+          <option>Middle Eastern or North African</option>
+          <option>Native Hawaiian or Other Pacific Islander</option>
+          <option>White</option>
+          <option>Multiracial</option>
+          <option>Prefer to self-describe</option>
+          <option>Prefer not to answer</option>
+        </select>
+      </label>
+      <label>Other text <input name="experience_other" /></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>I would like to see</legend>
+      <label class="choice-row"><input type="checkbox" data-single="gender_preference" name="gender_preference" value="none" /> <span>no preference</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="gender_preference" name="gender_preference" value="prefer woman" /> <span>a woman</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="gender_preference" name="gender_preference" value="prefer man" /> <span>a man</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="gender_preference" name="gender_preference" value="prefer nonbinary" /> <span>a nonbinary clinician</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>How important is it that my therapist is like me?</legend>
+      <label class="choice-row"><input type="checkbox" data-single="similar_background_importance" name="similar_background_importance" value="not important" /> <span>not important</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="similar_background_importance" name="similar_background_importance" value="somewhat" /> <span>somewhat</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="similar_background_importance" name="similar_background_importance" value="very" /> <span>very</span></label>
+    </fieldset>
+  </section>
+
+  <section class="card">
+    <h3>Goals (Pick up to 2)</h3>
+    <p class="muted">These goals help us match you to someone whose approach supports what you want most right now.</p>
+    <fieldset>
+      <legend>Select goals</legend>
+      <label class="choice-row"><input type="checkbox" name="goals" value="symptom relief/coping" /> <span>symptom relief/coping</span></label>
+      <label class="choice-row"><input type="checkbox" name="goals" value="better relationships/communication" /> <span>better relationships/communication</span></label>
+      <label class="choice-row"><input type="checkbox" name="goals" value="trauma stabilization/processing" /> <span>trauma stabilization/processing</span></label>
+      <label class="choice-row"><input type="checkbox" name="goals" value="grief support" /> <span>grief support</span></label>
+      <label class="choice-row"><input type="checkbox" name="goals" value="parenting support" /> <span>parenting support</span></label>
+      <label class="choice-row"><input type="checkbox" name="goals" value="identity integration" /> <span>identity integration</span></label>
+      <label class="choice-row"><input type="checkbox" name="goals" value="reduce substance use" /> <span>reduce substance use</span></label>
+      <label class="choice-row"><input type="checkbox" name="goals" value="improve functioning" /> <span>improve functioning</span></label>
+      <label>Other text <input name="goal_other" /></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>What I want</legend>
+      <label class="choice-row"><input type="checkbox" data-single="hidden_q27" name="hidden_q27" value="A" /> <span>to understand myself deeply</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="hidden_q27" name="hidden_q27" value="B" /> <span>practical tools</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="hidden_q27" name="hidden_q27" value="C" /> <span>to process emotions safely</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="hidden_q27" name="hidden_q27" value="D" /> <span>to solve specific problems quickly</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="hidden_q27" name="hidden_q27" value="E" /> <span>mixed</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Change readiness</legend>
+      <label class="choice-row"><input type="checkbox" data-single="hidden_q28" name="hidden_q28" value="A" /> <span>need support/stabilization</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="hidden_q28" name="hidden_q28" value="B" /> <span>ready for active change</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="hidden_q28" name="hidden_q28" value="C" /> <span>support first then change</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="hidden_q28" name="hidden_q28" value="D" /> <span>not sure</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Safety vs challenge threshold</legend>
+      <label class="choice-row"><input type="checkbox" data-single="hidden_q29" name="hidden_q29" value="A" /> <span>safety first before challenge</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="hidden_q29" name="hidden_q29" value="B" /> <span>gently challenged is ok</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="hidden_q29" name="hidden_q29" value="C" /> <span>strong accountability/direct feedback</span></label>
+      <label class="choice-row"><input type="checkbox" data-single="hidden_q29" name="hidden_q29" value="D" /> <span>not sure</span></label>
+    </fieldset>
+  </section>
+
+  <button type="submit">Run Matching</button>
+</form>
+
+<script>
+  document.addEventListener("change", function (event) {
+    const target = event.target;
+    if (!target.matches("input[type='checkbox'][data-single]")) {
+      return;
+    }
+    if (!target.checked) {
+      return;
+    }
+    const key = target.getAttribute("data-single");
+    const group = document.querySelectorAll("input[type='checkbox'][data-single='" + key + "']");
+    group.forEach((input) => {
+      if (input !== target) {
+        input.checked = false;
+      }
+    });
+  });
+</script>
+{% endblock %}

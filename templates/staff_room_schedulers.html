@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Board of Directors</h2>
+<p class="muted">Add board members who may need to schedule rooms.</p>
+
+<section class="card">
+  <h3>Current Board Members</h3>
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Email</th><th>Status</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      {% for person in schedulers %}
+      <tr>
+        <td>{{ person.name }}</td>
+        <td>{{ person.email or '-' }}</td>
+        <td>{{ 'Active' if person.is_active else 'Inactive' }}</td>
+        <td>
+          <form method="post" class="inline-form gap-row">
+            <input type="hidden" name="action" value="toggle" />
+            <input type="hidden" name="scheduler_id" value="{{ person.scheduler_id }}" />
+            <input type="hidden" name="is_active" value="{{ '0' if person.is_active else '1' }}" />
+            <button type="submit">{{ 'Deactivate' if person.is_active else 'Activate' }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">No board members added yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<form method="post" class="card">
+  <input type="hidden" name="action" value="create" />
+  <h3>Add Board Member</h3>
+  <div class="two-col">
+    <label>Name <input name="name" required /></label>
+    <label>Email (optional) <input type="email" name="email" /></label>
+  </div>
+  <button type="submit">Add Person</button>
+</form>
+{% endblock %}

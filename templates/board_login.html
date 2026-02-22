@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Board Login</h2>
+  <p>Enter the Board of Directors password to access Office Scheduler, Office Calendar, and Help.</p>
+  <form method="post">
+    <input type="hidden" name="next" value="{{ request.args.get('next', '') }}" />
+    <label>Board password <input id="board-password" type="password" name="board_password" autocomplete="current-password" required /></label>
+    <label class="choice-row"><input id="board-password-toggle" type="checkbox" /> <span>Show password</span></label>
+    <button type="submit">Login</button>
+  </form>
+</section>
+<script>
+  (function () {
+    const input = document.getElementById("board-password");
+    const toggle = document.getElementById("board-password-toggle");
+    if (!input || !toggle) return;
+    toggle.addEventListener("change", () => {
+      input.type = toggle.checked ? "text" : "password";
+    });
+  })();
+</script>
+{% endblock %}
