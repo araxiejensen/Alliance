@@ -40,6 +40,16 @@ header {
   text-decoration: none;
 }
 
+.header-logo-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 6px;
+  padding: 3px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
 .header-logo {
   height: 28px;
   width: auto;
@@ -216,7 +226,15 @@ nav .inline-form {
 
 .checkbox-columns-form fieldset,
 .client-screener-form fieldset {
-  display: block;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem 0.9rem;
+  align-items: start;
+}
+
+.checkbox-columns-form fieldset > legend,
+.client-screener-form fieldset > legend {
+  grid-column: 1 / -1;
 }
 
 .checkbox-columns-form .likert-inline-row,
@@ -231,40 +249,47 @@ nav .inline-form {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  width: calc(25% - 0.8rem);
-  min-width: 210px;
-  margin: 0.22rem 0.8rem 0.22rem 0;
+  width: auto;
+  min-width: 0;
+  margin: 0;
   vertical-align: top;
+}
+
+.checkbox-columns-form fieldset > p,
+.checkbox-columns-form fieldset > table,
+.checkbox-columns-form fieldset > div:not(.likert-inline-row):not(.choice-justify-row),
+.checkbox-columns-form fieldset > label:not(.choice-row),
+.client-screener-form fieldset > p,
+.client-screener-form fieldset > table,
+.client-screener-form fieldset > div:not(.likert-inline-row):not(.choice-justify-row),
+.client-screener-form fieldset > label:not(.choice-row) {
+  grid-column: 1 / -1;
 }
 
 .checkbox-columns-form fieldset label:not(.choice-row),
 .client-screener-form fieldset label:not(.choice-row) {
   display: block;
-  margin-top: 0.45rem;
+  margin-top: 0.2rem;
 }
 
 @media (max-width: 1100px) {
-  .checkbox-columns-form fieldset .choice-row,
-  .client-screener-form fieldset .choice-row {
-    width: calc(33.333% - 0.8rem);
-    min-width: 190px;
+  .checkbox-columns-form fieldset,
+  .client-screener-form fieldset {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 820px) {
-  .checkbox-columns-form fieldset .choice-row,
-  .client-screener-form fieldset .choice-row {
-    width: calc(50% - 0.8rem);
-    min-width: 170px;
+  .checkbox-columns-form fieldset,
+  .client-screener-form fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 560px) {
-  .checkbox-columns-form fieldset .choice-row,
-  .client-screener-form fieldset .choice-row {
-    width: 100%;
-    min-width: 0;
-    margin-right: 0;
+  .checkbox-columns-form fieldset,
+  .client-screener-form fieldset {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -381,6 +406,23 @@ nav .inline-form {
   z-index: 3;
   background: #eef6ec;
   color: #2e472b;
+}
+
+.availability-matrix {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.availability-matrix th,
+.availability-matrix td {
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.checkbox-columns-form .availability-matrix .choice-row {
+  width: auto;
+  min-width: 0;
+  margin: 0;
 }
 
 .email-grid-table th:nth-child(1),
@@ -613,16 +655,33 @@ nav .inline-form {
 }
 
 .acuity-scale-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.8rem;
-  align-items: center;
-  margin-bottom: 0.45rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.35rem;
+  margin-bottom: 0.7rem;
 }
 
 .acuity-scale-item {
-  min-width: 260px;
+  min-width: 0;
   font-weight: 400;
+}
+
+.acuity-scale-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(180px, 1fr));
+  gap: 0.35rem 1rem;
+}
+
+.acuity-scale-options .choice-row {
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .acuity-scale-options {
+    grid-template-columns: 1fr;
+  }
 }
 
 .likert-inline-row {

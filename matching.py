@@ -138,15 +138,22 @@ def _payment_compatible(client_payment: str, clinician_payment: List[str]) -> bo
 
 
 def _availability_overlap_count(client_blocks: List[str], clinician_blocks: List[str]) -> int:
-    def _norm(values: List[str]) -> set:
+    def _expand(values: List[str]) -> set:
         out = set()
         for value in values:
             token = str(value).strip().lower().replace("weekend_", "saturday_")
-            if token:
-                out.add(token)
+            if not token:
+                continue
+            token = token.replace(" ", "_")
+            if token.startswith("weekday_"):
+                part = token.split("_", 1)[1]
+                for day in ["monday", "tuesday", "wednesday", "thursday", "friday"]:
+                    out.add(f"{day}_{part}")
+                continue
+            out.add(token)
         return out
 
-    return len(_norm(client_blocks) & _norm(clinician_blocks))
+    return len(_expand(client_blocks) & _expand(clinician_blocks))
 
 
 def _orientation_score(client_pref: str, clinician_orientation: str) -> float:

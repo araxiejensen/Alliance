@@ -942,9 +942,14 @@ def _parse_csv_or_multi(name):
 
 def _normalize_availability_blocks(values):
     normalized = []
+    seen = set()
     for value in values or []:
         token = str(value).strip().lower()
         token = token.replace("weekend_", "saturday_")
+        token = token.replace(" ", "_")
+        if not token or token in seen:
+            continue
+        seen.add(token)
         normalized.append(token)
     return normalized
 
@@ -4445,7 +4450,10 @@ def staff_change_password():
 @app.route("/settings")
 @_require_admin_access
 def settings_home():
-    return render_template("settings.html")
+    return render_template(
+        "settings.html",
+        clinician_id_year_suffix=f"{datetime.now(LOCAL_TZ).year % 100:02d}",
+    )
 
 
 @app.route("/staff/room-schedulers", methods=["GET", "POST"])

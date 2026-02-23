@@ -15,4 +15,14 @@
     <p><a href="{{ url_for('clinician_new') }}">Clinician Screener</a></p>
   </div>
 </section>
+
+<section class="card">
+  <h3>Clinician ID Recovery Guide</h3>
+  <p class="muted">Use this to help clinicians reconstruct the ID auto-generated from their name.</p>
+  <p><strong>Formula:</strong> first initial + last name + current 2-digit year</p>
+  <p><strong>Example base:</strong> Jane Smith + {{ clinician_id_year_suffix }} -> <code>jsmith{{ clinician_id_year_suffix }}</code></p>
+  <p><strong>Letter swaps applied after that:</strong> <code>e = 3</code>, <code>s = 5</code>, <code>o = 0</code></p>
+  <p><strong>Example after swaps:</strong> <code>jsmith{{ clinician_id_year_suffix }}</code> -> <code>j5mith{{ clinician_id_year_suffix }}</code></p>
+  <p class="muted">Spaces/punctuation are removed. The first letter comes from the first name; the full last name is used.</p>
+</section>
 {% endblock %}

@@ -6,7 +6,7 @@
     <h3>Identity & Role</h3>
     <p class="muted">Enter core professional details so staffing, compliance, and scheduling rules are applied correctly.</p>
     <label>Name <input name="name" required /></label>
-    <p style="color: #b00020;">Your clinician ID wil be used to scheduling, matching and login. If the admin has not assigned you a clinian ID, be sure you choose one you will remember.</p>
+    <p style="color: #b00020;">Your clinician ID will be used to schedule, match and login. Be sure to write it down.</p>
     <label>Clinician ID <input id="clinician_id" name="clinician_id" readonly /></label>
     <label>Role
       <select name="role">
@@ -97,9 +97,34 @@
     </fieldset>
     <fieldset>
       <legend>Availability blocks</legend>
-      {% for b in blocks %}
-      <label class="choice-row"><input type="checkbox" name="availability_blocks" value="{{ b }}" /> <span>{{ b | labelize }}</span></label>
-      {% endfor %}
+      <p class="muted">Select day(s) and time of day when you are generally available.</p>
+      <table class="availability-matrix">
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>Morning</th>
+            <th>Afternoon</th>
+            <th>Evening</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for day_label, day_key in [
+            ('Monday','monday'),
+            ('Tuesday','tuesday'),
+            ('Wednesday','wednesday'),
+            ('Thursday','thursday'),
+            ('Friday','friday'),
+            ('Saturday','saturday')
+          ] %}
+          <tr>
+            <td>{{ day_label }}</td>
+            <td><label class="choice-row"><input type="checkbox" name="availability_blocks" value="{{ day_key }}_morning" /> <span>Morning</span></label></td>
+            <td><label class="choice-row"><input type="checkbox" name="availability_blocks" value="{{ day_key }}_afternoon" /> <span>Afternoon</span></label></td>
+            <td><label class="choice-row"><input type="checkbox" name="availability_blocks" value="{{ day_key }}_evening" /> <span>Evening</span></label></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </fieldset>
     <p class="muted">Interns are constrained to in-person office hours in matching.</p>
     <fieldset>
@@ -125,31 +150,39 @@
       <legend>Acuity comfort</legend>
       <div class="acuity-scale-row">
         <span class="acuity-scale-item">Suicide safety planning</span>
-        <label class="choice-row"><input type="checkbox" data-single="risk_suicide_level" name="risk_suicide_level" value="experienced" /> <span>experienced</span></label>
-        <label class="choice-row"><input type="checkbox" data-single="risk_suicide_level" name="risk_suicide_level" value="comfortable" /> <span>comfortable</span></label>
-        <label class="choice-row"><input type="checkbox" data-single="risk_suicide_level" name="risk_suicide_level" value="possible" /> <span>possible</span></label>
-        <label class="choice-row"><input type="checkbox" data-single="risk_suicide_level" name="risk_suicide_level" value="not a good idea" /> <span>not a good idea</span></label>
+        <div class="acuity-scale-options">
+          <label class="choice-row"><input type="checkbox" data-single="risk_suicide_level" name="risk_suicide_level" value="experienced" /> <span>experienced</span></label>
+          <label class="choice-row"><input type="checkbox" data-single="risk_suicide_level" name="risk_suicide_level" value="comfortable" /> <span>comfortable</span></label>
+          <label class="choice-row"><input type="checkbox" data-single="risk_suicide_level" name="risk_suicide_level" value="possible" /> <span>possible</span></label>
+          <label class="choice-row"><input type="checkbox" data-single="risk_suicide_level" name="risk_suicide_level" value="not a good idea" /> <span>not a good idea</span></label>
+        </div>
       </div>
       <div class="acuity-scale-row">
         <span class="acuity-scale-item">IPV response</span>
-        <label class="choice-row"><input type="checkbox" data-single="risk_ipv_level" name="risk_ipv_level" value="experienced" /> <span>experienced</span></label>
-        <label class="choice-row"><input type="checkbox" data-single="risk_ipv_level" name="risk_ipv_level" value="comfortable" /> <span>comfortable</span></label>
-        <label class="choice-row"><input type="checkbox" data-single="risk_ipv_level" name="risk_ipv_level" value="possible" /> <span>possible</span></label>
-        <label class="choice-row"><input type="checkbox" data-single="risk_ipv_level" name="risk_ipv_level" value="not a good idea" /> <span>not a good idea</span></label>
+        <div class="acuity-scale-options">
+          <label class="choice-row"><input type="checkbox" data-single="risk_ipv_level" name="risk_ipv_level" value="experienced" /> <span>experienced</span></label>
+          <label class="choice-row"><input type="checkbox" data-single="risk_ipv_level" name="risk_ipv_level" value="comfortable" /> <span>comfortable</span></label>
+          <label class="choice-row"><input type="checkbox" data-single="risk_ipv_level" name="risk_ipv_level" value="possible" /> <span>possible</span></label>
+          <label class="choice-row"><input type="checkbox" data-single="risk_ipv_level" name="risk_ipv_level" value="not a good idea" /> <span>not a good idea</span></label>
+        </div>
       </div>
       <div class="acuity-scale-row">
         <span class="acuity-scale-item">SUD competence</span>
-        <label class="choice-row"><input type="checkbox" data-single="risk_sud_level" name="risk_sud_level" value="experienced" /> <span>experienced</span></label>
-        <label class="choice-row"><input type="checkbox" data-single="risk_sud_level" name="risk_sud_level" value="comfortable" /> <span>comfortable</span></label>
-        <label class="choice-row"><input type="checkbox" data-single="risk_sud_level" name="risk_sud_level" value="possible" /> <span>possible</span></label>
-        <label class="choice-row"><input type="checkbox" data-single="risk_sud_level" name="risk_sud_level" value="not a good idea" /> <span>not a good idea</span></label>
+        <div class="acuity-scale-options">
+          <label class="choice-row"><input type="checkbox" data-single="risk_sud_level" name="risk_sud_level" value="experienced" /> <span>experienced</span></label>
+          <label class="choice-row"><input type="checkbox" data-single="risk_sud_level" name="risk_sud_level" value="comfortable" /> <span>comfortable</span></label>
+          <label class="choice-row"><input type="checkbox" data-single="risk_sud_level" name="risk_sud_level" value="possible" /> <span>possible</span></label>
+          <label class="choice-row"><input type="checkbox" data-single="risk_sud_level" name="risk_sud_level" value="not a good idea" /> <span>not a good idea</span></label>
+        </div>
       </div>
       <div class="acuity-scale-row">
         <span class="acuity-scale-item">Psychosis-spectrum outpatient competence</span>
-        <label class="choice-row"><input type="checkbox" data-single="risk_psychosis_level" name="risk_psychosis_level" value="experienced" /> <span>experienced</span></label>
-        <label class="choice-row"><input type="checkbox" data-single="risk_psychosis_level" name="risk_psychosis_level" value="comfortable" /> <span>comfortable</span></label>
-        <label class="choice-row"><input type="checkbox" data-single="risk_psychosis_level" name="risk_psychosis_level" value="possible" /> <span>possible</span></label>
-        <label class="choice-row"><input type="checkbox" data-single="risk_psychosis_level" name="risk_psychosis_level" value="not a good idea" /> <span>not a good idea</span></label>
+        <div class="acuity-scale-options">
+          <label class="choice-row"><input type="checkbox" data-single="risk_psychosis_level" name="risk_psychosis_level" value="experienced" /> <span>experienced</span></label>
+          <label class="choice-row"><input type="checkbox" data-single="risk_psychosis_level" name="risk_psychosis_level" value="comfortable" /> <span>comfortable</span></label>
+          <label class="choice-row"><input type="checkbox" data-single="risk_psychosis_level" name="risk_psychosis_level" value="possible" /> <span>possible</span></label>
+          <label class="choice-row"><input type="checkbox" data-single="risk_psychosis_level" name="risk_psychosis_level" value="not a good idea" /> <span>not a good idea</span></label>
+        </div>
       </div>
     </fieldset>
     <label>Trauma capability

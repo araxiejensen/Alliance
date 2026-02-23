@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Alliance-Informed Matching</title>
+    <link rel="icon" type="image/png" href="{{ url_for('public_files', filename='garden-refuge-logo.png') }}" />
+    <link rel="shortcut icon" href="{{ url_for('public_files', filename='garden-refuge-logo.png') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
   </head>
   <body>
@@ -13,7 +15,9 @@
           &#9776;
         </button>
         <a href="{{ url_for('index') }}" class="header-brand" aria-label="Alliance-Informed Matching home">
-          <img class="header-logo" src="{{ url_for('public_files', filename='garden-refuge-logo.png') }}" alt="Garden Refuge logo" />
+          <span class="header-logo-badge">
+            <img class="header-logo" src="{{ url_for('public_files', filename='garden-refuge-logo.png') }}" alt="Garden Refuge logo" />
+          </span>
           <span class="header-title">Alliance-Informed Matching</span>
         </a>
       </div>
