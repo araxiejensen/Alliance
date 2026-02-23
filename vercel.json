@@ -15,7 +15,7 @@
   "crons": [
     {
       "path": "/api/cron/preferences-lock",
-      "schedule": "5 * * * *"
+      "schedule": "5 13 * * *"
     },
     {
       "path": "/api/cron/monthly-scheduler",
